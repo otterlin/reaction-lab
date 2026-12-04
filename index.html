@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>神經反應時間綜合實驗室｜視覺變色 × 聽覺聲音 × 神槍手射擊</title>
+  <title>神經反應時間四合一實驗室｜實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -249,6 +249,108 @@
       box-shadow: 0 2px 12px rgba(0, 240, 255, 0.5);
     }
 
+    .mode-btn.active-ruler {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1c1002;
+      box-shadow: 0 2px 12px rgba(245, 158, 11, 0.5);
+    }
+
+    #arena.state-ruler-lab {
+      background: radial-gradient(circle at 50% 20%, #2a1f0f 0%, #0b1120 72%);
+      cursor: default;
+    }
+
+    .ruler-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 18px;
+      padding: 22px 26px;
+      width: min(96%, 720px);
+      max-height: 86vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+      text-align: center;
+      z-index: 18;
+    }
+
+    .ruler-card.hidden { display: none; }
+    .ruler-card h2 { font-size: 1.42rem; color: #fde68a; margin-bottom: 4px; }
+    .ruler-card .sub { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.45; }
+
+    .ruler-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .ruler-trial-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ruler-trial-box label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .ruler-cm-input {
+      width: 100%;
+      background: rgba(11, 17, 32, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-align: center;
+      padding: 7px 4px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ruler-cm-input:focus {
+      border-color: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
+    }
+
+    .ruler-ms-out {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-green);
+      font-variant-numeric: tabular-nums;
+      min-height: 18px;
+    }
+
+    .ruler-ref-strip {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .ruler-ref-chip {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.74rem;
+      color: #fef3c7;
+    }
+
+    @media (max-width: 640px) {
+      .ruler-inputs-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
     .student-bar {
       display: inline-flex;
       align-items: center;
@@ -267,6 +369,8 @@
       outline: none;
       padding: 3px 5px;
       font-family: inherit;
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     .student-bar input::placeholder { color: #94a3b8; }
@@ -687,6 +791,8 @@
       font-size: 0.86rem;
       font-family: inherit;
       outline: none;
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     .upload-input:focus { border-color: var(--accent-blue); }
@@ -857,8 +963,8 @@
     <div class="brand">
       <div class="brand-badge">⚡</div>
       <div>
-        <h1>神經反應時間綜合實驗室</h1>
-        <p>視覺變色 × 聽覺聲音 × 神槍手射擊（三合一 5 次平均）</p>
+        <h1>神經反應時間四合一實驗室</h1>
+        <p>實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊（5 次平均）</p>
       </div>
     </div>
 
@@ -887,6 +993,7 @@
 
   <div class="mode-bar">
     <div class="mode-switch" role="tablist" aria-label="切換反應測定模式">
+      <button class="mode-btn" id="modeRulerBtn" role="tab">📏 實體接尺登錄</button>
       <button class="mode-btn active-visual" id="modeVisualBtn" role="tab">👁️ 視覺變色測定</button>
       <button class="mode-btn" id="modeAudioBtn" role="tab">🎧 聽覺聲音測定</button>
       <button class="mode-btn" id="modeShootingBtn" role="tab">🎯 神槍手射擊測定</button>
@@ -926,6 +1033,74 @@
         <div class="zone-badge" id="zoneBadge">準備開始第 1 / 5 次測定</div>
         <div>
           <button class="test-sound-btn hidden" id="testSoundBtn" type="button">🔊 點此試聽「嗶！」提示音音量</button>
+        </div>
+      </div>
+
+      <!-- Physical Ruler Drop Input & Upload Card -->
+      <div class="ruler-card hidden" id="rulerCard">
+        <h2>📏 實體接尺實驗：滑落距離即時換算與雲端上傳</h2>
+        <p class="sub">
+          請輸入雙人接尺實驗 5 次的「直尺滑落距離（cm）」，系統依自由落體公式 <strong>h = ½gt²（g = 9.8 m/s²）</strong>自動換算毫秒反應時間並計算五次平均！
+        </p>
+
+        <div class="ruler-ref-strip">
+          <span class="ruler-ref-chip">10 cm ≈ 143 ms</span>
+          <span class="ruler-ref-chip">15 cm ≈ 175 ms</span>
+          <span class="ruler-ref-chip">20 cm ≈ 202 ms</span>
+          <span class="ruler-ref-chip">25 cm ≈ 226 ms</span>
+          <span class="ruler-ref-chip">30 cm ≈ 247 ms</span>
+          <span class="ruler-ref-chip">35 cm ≈ 267 ms</span>
+        </div>
+
+        <div class="ruler-inputs-grid">
+          <div class="ruler-trial-box">
+            <label for="rcm-0">第 1 次 (cm)</label>
+            <input type="number" step="0.5" min="1" max="100" id="rcm-0" class="ruler-cm-input" placeholder="如 25" />
+            <span class="ruler-ms-out" id="rms-0">-- ms</span>
+          </div>
+          <div class="ruler-trial-box">
+            <label for="rcm-1">第 2 次 (cm)</label>
+            <input type="number" step="0.5" min="1" max="100" id="rcm-1" class="ruler-cm-input" placeholder="如 22" />
+            <span class="ruler-ms-out" id="rms-1">-- ms</span>
+          </div>
+          <div class="ruler-trial-box">
+            <label for="rcm-2">第 3 次 (cm)</label>
+            <input type="number" step="0.5" min="1" max="100" id="rcm-2" class="ruler-cm-input" placeholder="如 20" />
+            <span class="ruler-ms-out" id="rms-2">-- ms</span>
+          </div>
+          <div class="ruler-trial-box">
+            <label for="rcm-3">第 4 次 (cm)</label>
+            <input type="number" step="0.5" min="1" max="100" id="rcm-3" class="ruler-cm-input" placeholder="如 18" />
+            <span class="ruler-ms-out" id="rms-3">-- ms</span>
+          </div>
+          <div class="ruler-trial-box">
+            <label for="rcm-4">第 5 次 (cm)</label>
+            <input type="number" step="0.5" min="1" max="100" id="rcm-4" class="ruler-cm-input" placeholder="如 16" />
+            <span class="ruler-ms-out" id="rms-4">-- ms</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-item"><div class="s-lbl">📏 平均滑落距離</div><div class="s-val" id="rulerAvgCm" style="color:#fde68a;">-- cm</div></div>
+          <div class="stat-item"><div class="s-lbl">⏱️ 五次平均時間</div><div class="s-val" id="rulerAvgMs" style="color:var(--accent-green);">-- ms</div></div>
+          <div class="stat-item"><div class="s-lbl">📐 標準差 SD</div><div class="s-val" id="rulerSdMs">±-- ms</div></div>
+          <div class="stat-item"><div class="s-lbl">📉 第5－第1次</div><div class="s-val" id="rulerDiff51">-- ms</div></div>
+        </div>
+
+        <div class="upload-box">
+          <div class="upload-row">
+            <input type="text" id="rulerSeatInput" class="upload-input" style="width:76px;" placeholder="座號" maxlength="10" />
+            <input type="text" id="rulerNameInput" class="upload-input" style="flex:1; min-width:120px;" placeholder="請輸入姓名以上傳實體接尺數據" maxlength="16" />
+            <button class="btn-upload" id="uploadRulerBtn" type="button">☁️ 上傳接尺 5 次數據</button>
+          </div>
+          <div class="upload-msg" id="rulerUploadMsg">💡 填完 5 次滑落距離（cm）與姓名後，即可一鍵匯入全班 Google 試算表與四模式對照圖！</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-small" id="fillRulerSampleBtn" type="button">🧪 填入範例距離</button>
+          <button class="btn-small" id="clearRulerBtn" type="button">🧹 清空重填</button>
+          <button class="btn-small" id="rulerGoVisualBtn" type="button">👁️ 接著測視覺變色比較</button>
+          <button class="btn-small" id="rulerOpenDashBtn" type="button">📊 看全班四模式趨勢</button>
         </div>
       </div>
 
@@ -994,12 +1169,12 @@
   <div class="modal-backdrop" id="dashboardModal" role="dialog" aria-modal="true">
     <div class="dash-modal">
       <div class="dash-header">
-        <h2>📊 全班神經反應時間即時看板（視覺 × 聽覺 × 神槍手三合一）</h2>
+        <h2>📊 全班神經反應時間即時看板（實體接尺 × 視覺 × 聽覺 × 神槍手四合一）</h2>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <span id="dashUpdatedText" style="font-size:0.78rem; color:var(--text-muted);">尚未連線雲端</span>
           <button class="btn-small" id="toggleAutoRefreshBtn">🔄 自動更新：關</button>
           <button class="btn-small" id="refreshDashBtn">⟳ 立即更新</button>
-          <button class="btn-small" id="demoDataBtn">🧪 預覽三模式 28 人示範</button>
+          <button class="btn-small" id="demoDataBtn">🧪 預覽四模式 28 人示範</button>
           <button class="btn-small" id="closeDashBtn" style="border-color:#ff3b5c; color:#ff7b93;">✕ 關閉</button>
         </div>
       </div>
@@ -1025,13 +1200,14 @@
 
         <div class="dash-tabs">
           <div class="filter-pills" id="dashFilterPills">
-            <button class="filter-pill active" data-filter="compare3">🆚 三模式全班趨勢對照</button>
+            <button class="filter-pill active" data-filter="compare4">🆚 四模式全班趨勢對照</button>
+            <button class="filter-pill" data-filter="ruler">📏 實體接尺</button>
             <button class="filter-pill" data-filter="visual">👁️ 視覺變色</button>
             <button class="filter-pill" data-filter="audio">🎧 聽覺聲音</button>
             <button class="filter-pill" data-filter="shooting">🎯 神槍手射擊</button>
             <button class="filter-pill" data-filter="all">全部數據</button>
           </div>
-          <span style="font-size:0.78rem; color:var(--text-muted);">一次看懂「練習效應」與「不同感官／空間協調耗時差異」</span>
+          <span style="font-size:0.78rem; color:var(--text-muted);">一次比較「實體接尺 vs 視覺變色 vs 聽覺聲音 vs 神槍手射擊」全班趨勢</span>
         </div>
 
         <div class="kpi-grid">
@@ -1069,7 +1245,7 @@
               <tr>
                 <th>座號</th><th>姓名</th><th>模式</th>
                 <th>第1次</th><th>第2次</th><th>第3次</th><th>第4次</th><th>第5次</th>
-                <th>五次平均</th><th>射擊環數</th><th>第5-第1趨勢</th>
+                <th>五次平均</th><th>補充(環數/cm)</th><th>第5-第1趨勢</th>
               </tr>
             </thead>
             <tbody id="recordsTbody">
@@ -1088,13 +1264,13 @@
 
   <script>
     const TOTAL_ROUNDS = 5;
-    let currentMode = 'visual'; // 'visual' | 'audio' | 'shooting'
+    let currentMode = 'visual'; // 'ruler' | 'visual' | 'audio' | 'shooting'
     let currentRound = 0;
     let reactionTimes = [];
     let waitDurations = [];
     let accuracyScores = [];
     let historyRecords = [];
-    let personalAvgs = { visual: null, audio: null, shooting: null };
+    let personalAvgs = { ruler: null, visual: null, audio: null, shooting: null };
 
     // States: IDLE, WAITING, GO, FOUL, ROUND_DONE, FINISHED
     let state = 'IDLE';
@@ -1133,10 +1309,22 @@
     const shootStartCard = document.getElementById('shootStartCard');
     const shootStartBtn = document.getElementById('shootStartBtn');
 
+    const modeRulerBtn = document.getElementById('modeRulerBtn');
     const modeVisualBtn = document.getElementById('modeVisualBtn');
     const modeAudioBtn = document.getElementById('modeAudioBtn');
     const modeShootingBtn = document.getElementById('modeShootingBtn');
     const modeTip = document.getElementById('modeTip');
+    const rulerCard = document.getElementById('rulerCard');
+    const rulerSeatInput = document.getElementById('rulerSeatInput');
+    const rulerNameInput = document.getElementById('rulerNameInput');
+    const uploadRulerBtn = document.getElementById('uploadRulerBtn');
+    const rulerUploadMsg = document.getElementById('rulerUploadMsg');
+    const fillRulerSampleBtn = document.getElementById('fillRulerSampleBtn');
+    const clearRulerBtn = document.getElementById('clearRulerBtn');
+    const rulerGoVisualBtn = document.getElementById('rulerGoVisualBtn');
+    const rulerOpenDashBtn = document.getElementById('rulerOpenDashBtn');
+    const rulerCmInputs = [0,1,2,3,4].map(i => document.getElementById(`rcm-${i}`));
+    const rulerMsOuts = [0,1,2,3,4].map(i => document.getElementById(`rms-${i}`));
 
     const summaryCard = document.getElementById('summaryCard');
     const summaryTitle = document.getElementById('summaryTitle');
@@ -1287,11 +1475,17 @@
 
     function setMode(mode) {
       currentMode = mode;
+      modeRulerBtn.className = 'mode-btn' + (mode === 'ruler' ? ' active-ruler' : '');
       modeVisualBtn.className = 'mode-btn' + (mode === 'visual' ? ' active-visual' : '');
       modeAudioBtn.className = 'mode-btn' + (mode === 'audio' ? ' active-audio' : '');
       modeShootingBtn.className = 'mode-btn' + (mode === 'shooting' ? ' active-shooting' : '');
 
-      if (mode === 'visual') {
+      if (mode === 'ruler') {
+        modeTip.textContent = '實體接尺：輸入 5 次滑落距離(cm)，依自由落體公式自動換算 ms 並上傳全班看板';
+        soundBtn.disabled = false; soundBtn.style.opacity = '1';
+        soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
+        clickerPill.style.display = 'none';
+      } else if (mode === 'visual') {
         modeTip.textContent = '純視覺：紅轉綠不發聲，支援平板、空白鍵與無線簡報筆';
         soundBtn.disabled = false; soundBtn.style.opacity = '1';
         soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
@@ -1320,9 +1514,20 @@
       stateChangedAt = performance.now();
 
       summaryCard.classList.add('hidden');
+      rulerCard.classList.add('hidden');
       target.classList.remove('active');
 
-      if (currentMode === 'shooting') {
+      if (currentMode === 'ruler') {
+        arena.className = 'state-ruler-lab';
+        zoneContent.style.display = 'none';
+        shootStartCard.classList.add('hidden');
+        shootStatusPill.classList.remove('visible');
+        rulerCard.classList.remove('hidden');
+        rulerNameInput.value = topNameInput.value;
+        rulerSeatInput.value = topSeatInput.value;
+        recalcRulerInputs();
+        return;
+      } else if (currentMode === 'shooting') {
         arena.className = 'state-shooting-range';
         zoneContent.style.display = 'none';
         shootStartCard.classList.remove('hidden');
@@ -1524,7 +1729,8 @@
 
     // Arena Pointer Down
     arena.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.summary-card') || e.target.closest('.shoot-start-card') || e.target.closest('#testSoundBtn')) return;
+      if (currentMode === 'ruler') return;
+      if (e.target.closest('.summary-card') || e.target.closest('.shoot-start-card') || e.target.closest('.ruler-card') || e.target.closest('#testSoundBtn')) return;
 
       if (currentMode === 'shooting') {
         const arenaRect = arena.getBoundingClientRect();
@@ -1629,6 +1835,7 @@
       const doneModes = Object.entries(personalAvgs).filter(([, v]) => v !== null);
       if (doneModes.length >= 2) {
         const parts = [];
+        if (personalAvgs.ruler !== null) parts.push(`📏 接尺：<strong>${personalAvgs.ruler.toFixed(1)} ms</strong>`);
         if (personalAvgs.visual !== null) parts.push(`👁️ 視覺：<strong>${personalAvgs.visual.toFixed(1)} ms</strong>`);
         if (personalAvgs.audio !== null) parts.push(`🎧 聽覺：<strong>${personalAvgs.audio.toFixed(1)} ms</strong>`);
         if (personalAvgs.shooting !== null) parts.push(`🎯 射擊：<strong>${personalAvgs.shooting.toFixed(1)} ms</strong>`);
@@ -1636,6 +1843,9 @@
         if (personalAvgs.visual !== null && personalAvgs.shooting !== null) {
           const d = personalAvgs.shooting - personalAvgs.visual;
           extra = `<br/>💡 空間瞄準射擊比單純變色多了 <strong>${d.toFixed(1)} ms</strong>（大腦定位＋小腦協調時間）`;
+        } else if (personalAvgs.ruler !== null && personalAvgs.visual !== null) {
+          const d = personalAvgs.visual - personalAvgs.ruler;
+          extra = `<br/>💡 數位變色與實體接尺差距 <strong>${Math.abs(d).toFixed(1)} ms</strong>（思考是否有放尺暗示或握尺誤差！）`;
         }
         compareBox.innerHTML = `🆚 <strong>你的個人跨模式 5 次平均對照</strong><br/>${parts.join('　｜　')}${extra}`;
         compareBox.classList.remove('hidden');
@@ -1681,13 +1891,142 @@
       historyRecords.forEach((rec, idx) => {
         const chip = document.createElement('span');
         chip.className = 'history-chip';
-        const icon = rec.mode === 'visual' ? '👁️' : (rec.mode === 'audio' ? '🎧' : '🎯');
+        const icon = rec.mode === 'ruler' ? '📏' : (rec.mode === 'visual' ? '👁️' : (rec.mode === 'audio' ? '🎧' : '🎯'));
         chip.textContent = `${icon} #${historyRecords.length - idx}: ${rec.avg} ms`;
         historyList.appendChild(chip);
       });
     }
 
+    // Physical Ruler Drop Live Calculation (h = 1/2 g t^2 => t_ms = sqrt(2 * (cm/100) / 9.8) * 1000)
+    function cmToMs(cm) {
+      return Math.sqrt((2 * (cm / 100)) / 9.8) * 1000;
+    }
+
+    function recalcRulerInputs() {
+      const cms = [];
+      const mss = [];
+      for (let i = 0; i < 5; i++) {
+        const val = parseFloat(rulerCmInputs[i].value);
+        const slot = document.getElementById(`rbox-${i}`);
+        const slotVal = slot.querySelector('.r-val');
+        slot.classList.remove('active', 'done');
+        if (!isNaN(val) && val > 0 && val <= 150) {
+          const ms = cmToMs(val);
+          cms.push(val);
+          mss.push(ms);
+          rulerMsOuts[i].textContent = `${Math.round(ms)} ms (${(ms / 1000).toFixed(2)}s)`;
+          slot.classList.add('done');
+          slotVal.textContent = `${Math.round(ms)} ms`;
+        } else {
+          rulerMsOuts[i].textContent = '-- ms';
+          slotVal.textContent = '--';
+        }
+      }
+
+      if (mss.length > 0) {
+        const avgCm = cms.reduce((a, b) => a + b, 0) / cms.length;
+        const avgMs = mss.reduce((a, b) => a + b, 0) / mss.length;
+        document.getElementById('rulerAvgCm').textContent = `${avgCm.toFixed(1)} cm`;
+        document.getElementById('rulerAvgMs').textContent = `${avgMs.toFixed(1)} ms`;
+        liveAvgText.textContent = `${avgMs.toFixed(1)} ms`;
+
+        if (mss.length === 5) {
+          const sd = Math.sqrt(mss.reduce((acc, v) => acc + Math.pow(v - avgMs, 2), 0) / 5);
+          const diff = Math.round(mss[4] - mss[0]);
+          document.getElementById('rulerSdMs').textContent = `±${sd.toFixed(1)} ms`;
+          const diffEl = document.getElementById('rulerDiff51');
+          diffEl.textContent = diff <= 0 ? `${diff} ms` : `+${diff} ms`;
+          diffEl.style.color = diff <= 0 ? '#4ade80' : '#ff3b5c';
+          personalAvgs.ruler = avgMs;
+        } else {
+          document.getElementById('rulerSdMs').textContent = '±-- ms';
+          document.getElementById('rulerDiff51').textContent = '-- ms';
+          document.getElementById('rulerDiff51').style.color = '#f8fafc';
+        }
+      } else {
+        document.getElementById('rulerAvgCm').textContent = '-- cm';
+        document.getElementById('rulerAvgMs').textContent = '-- ms';
+        document.getElementById('rulerSdMs').textContent = '±-- ms';
+        document.getElementById('rulerDiff51').textContent = '-- ms';
+        liveAvgText.textContent = '-- ms';
+      }
+      uploadRulerBtn.disabled = false;
+      uploadRulerBtn.textContent = '☁️ 上傳接尺 5 次數據';
+    }
+
+    rulerCmInputs.forEach(inp => inp.addEventListener('input', recalcRulerInputs));
+
+    fillRulerSampleBtn.addEventListener('click', () => {
+      [25, 22, 20, 18, 16].forEach((v, i) => { rulerCmInputs[i].value = v; });
+      recalcRulerInputs();
+    });
+
+    clearRulerBtn.addEventListener('click', () => {
+      rulerCmInputs.forEach(inp => { inp.value = ''; });
+      rulerUploadMsg.style.color = '#bae6fd';
+      rulerUploadMsg.textContent = '💡 已清空，請輸入新的 5 次滑落距離（cm）。';
+      recalcRulerInputs();
+    });
+
+    rulerGoVisualBtn.addEventListener('click', () => setMode('visual'));
+    rulerOpenDashBtn.addEventListener('click', () => openDashboard());
+
+    async function uploadRulerToSheet() {
+      const cms = rulerCmInputs.map(inp => parseFloat(inp.value));
+      if (cms.some(v => isNaN(v) || v <= 0 || v > 150)) {
+        rulerUploadMsg.style.color = '#ff7b93';
+        rulerUploadMsg.textContent = '⚠️ 請完整填入第 1 ～ 5 次的有效滑落距離（cm）再上傳！';
+        return;
+      }
+      const name = rulerNameInput.value.trim();
+      const seat = rulerSeatInput.value.trim();
+      if (!name) {
+        rulerUploadMsg.style.color = '#ff7b93';
+        rulerUploadMsg.textContent = '⚠️ 請先輸入您的姓名再送出！';
+        rulerNameInput.focus();
+        return;
+      }
+      if (!gasApiUrl) {
+        rulerUploadMsg.style.color = '#facc15';
+        rulerUploadMsg.textContent = '⚠️ 尚未設定 Google Apps Script 網址！請點右上角「📊 全班統計看板」貼上網址。';
+        return;
+      }
+
+      const rTimes = cms.map(cm => Math.round(cmToMs(cm)));
+      const avg = Number((rTimes.reduce((a, b) => a + b, 0) / 5).toFixed(1));
+      const avgCm = Number((cms.reduce((a, b) => a + b, 0) / 5).toFixed(1));
+      const sd = Number(Math.sqrt(rTimes.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / 5).toFixed(1));
+
+      uploadRulerBtn.disabled = true;
+      uploadRulerBtn.textContent = '⏳ 上傳中...';
+      try {
+        const res = await fetch(gasApiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ name, seat, mode: 'ruler', times: rTimes, avg, sd, avgCm })
+        });
+        let ok = res.ok, errMsg = '';
+        try { const d = await res.json(); ok = !!d.ok; errMsg = d.error || ''; } catch (_) {}
+        if (!ok) throw new Error(errMsg || '回應異常');
+        uploadRulerBtn.textContent = '✅ 已上傳至全班';
+        rulerUploadMsg.style.color = '#4ade80';
+        rulerUploadMsg.textContent = `🎉 ${name} 的實體接尺 5 次數據（平均 ${avgCm} cm / ${avg} ms）已成功寫入全班試算表！`;
+        historyRecords.unshift({ mode: 'ruler', avg: avg.toFixed(1) });
+        if (historyRecords.length > 6) historyRecords.pop();
+        renderHistory();
+      } catch (err) {
+        uploadRulerBtn.disabled = false;
+        uploadRulerBtn.textContent = '☁️ 重新上傳';
+        rulerUploadMsg.style.color = '#ff7b93';
+        rulerUploadMsg.textContent = `❌ 上傳失敗：${err.message}`;
+      }
+    }
+
+    uploadRulerBtn.addEventListener('click', uploadRulerToSheet);
+
     // Mode & Button Listeners
+    modeRulerBtn.addEventListener('click', () => { modeRulerBtn.blur(); setMode('ruler'); });
     modeVisualBtn.addEventListener('click', () => { modeVisualBtn.blur(); setMode('visual'); });
     modeAudioBtn.addEventListener('click', () => { modeAudioBtn.blur(); setMode('audio'); });
     modeShootingBtn.addEventListener('click', () => { modeShootingBtn.blur(); setMode('shooting'); });
@@ -1750,7 +2089,7 @@
         resetAll();
         return;
       }
-      if (currentMode === 'shooting') return; // Shooting requires aiming with mouse/touch
+      if (currentMode === 'shooting' || currentMode === 'ruler') return; // Shooting needs aiming, ruler uses number inputs
 
       if (CLICKER_TRIGGER_KEYS.has(e.code) || CLICKER_TRIGGER_KEYS.has(e.key)) {
         e.preventDefault();
@@ -1798,7 +2137,7 @@
     let gasApiUrl = '';
     let uploadedCurrentSession = false;
     let lastSessionAvgRing = null;
-    let activeDashFilter = 'compare3'; // 'compare3' | 'visual' | 'audio' | 'shooting' | 'all'
+    let activeDashFilter = 'compare4'; // 'compare4' | 'ruler' | 'visual' | 'audio' | 'shooting' | 'all'
     let classRecords = [];
     let autoRefreshTimer = null;
     let autoRefreshOn = false;
@@ -1814,8 +2153,8 @@
       }
       const savedName = localStorage.getItem(STORAGE_KEY_NAME) || '';
       const savedSeat = localStorage.getItem(STORAGE_KEY_SEAT) || '';
-      topNameInput.value = savedName; sumNameInput.value = savedName;
-      topSeatInput.value = savedSeat; sumSeatInput.value = savedSeat;
+      topNameInput.value = savedName; sumNameInput.value = savedName; rulerNameInput.value = savedName;
+      topSeatInput.value = savedSeat; sumSeatInput.value = savedSeat; rulerSeatInput.value = savedSeat;
       updateApiUI();
     }
 
@@ -1834,10 +2173,21 @@
       }
     }
 
-    topNameInput.addEventListener('input', () => { sumNameInput.value = topNameInput.value; localStorage.setItem(STORAGE_KEY_NAME, topNameInput.value.trim()); });
-    sumNameInput.addEventListener('input', () => { topNameInput.value = sumNameInput.value; localStorage.setItem(STORAGE_KEY_NAME, sumNameInput.value.trim()); });
-    topSeatInput.addEventListener('input', () => { sumSeatInput.value = topSeatInput.value; localStorage.setItem(STORAGE_KEY_SEAT, topSeatInput.value.trim()); });
-    sumSeatInput.addEventListener('input', () => { topSeatInput.value = sumSeatInput.value; localStorage.setItem(STORAGE_KEY_SEAT, sumSeatInput.value.trim()); });
+    function syncAllName(val) {
+      topNameInput.value = val; sumNameInput.value = val; rulerNameInput.value = val;
+      localStorage.setItem(STORAGE_KEY_NAME, val.trim());
+    }
+    function syncAllSeat(val) {
+      topSeatInput.value = val; sumSeatInput.value = val; rulerSeatInput.value = val;
+      localStorage.setItem(STORAGE_KEY_SEAT, val.trim());
+    }
+
+    topNameInput.addEventListener('input', () => syncAllName(topNameInput.value));
+    sumNameInput.addEventListener('input', () => syncAllName(sumNameInput.value));
+    rulerNameInput.addEventListener('input', () => syncAllName(rulerNameInput.value));
+    topSeatInput.addEventListener('input', () => syncAllSeat(topSeatInput.value));
+    sumSeatInput.addEventListener('input', () => syncAllSeat(sumSeatInput.value));
+    rulerSeatInput.addEventListener('input', () => syncAllSeat(rulerSeatInput.value));
 
     async function uploadToGoogleSheet() {
       if (reactionTimes.length < TOTAL_ROUNDS) return;
@@ -1931,11 +2281,14 @@
     }
 
     function renderDashboard() {
+      const rList = classRecords.filter(r => r.mode === 'ruler');
       const vList = classRecords.filter(r => r.mode === 'visual');
       const aList = classRecords.filter(r => r.mode === 'audio');
       const sList = classRecords.filter(r => r.mode === 'shooting');
-      const filtered = activeDashFilter === 'visual' ? vList
-        : (activeDashFilter === 'audio' ? aList : (activeDashFilter === 'shooting' ? sList : classRecords));
+      const filtered = activeDashFilter === 'ruler' ? rList
+        : (activeDashFilter === 'visual' ? vList
+          : (activeDashFilter === 'audio' ? aList
+            : (activeDashFilter === 'shooting' ? sList : classRecords)));
 
       const st = computeGroupStats(filtered);
       const sst = computeGroupStats(sList);
@@ -1951,48 +2304,52 @@
         impEl.style.color = st.improveMean <= 0 ? '#4ade80' : '#ff3b5c';
       }
 
-      renderTrendSvg(filtered, vList, aList, sList);
+      renderTrendSvg(filtered, rList, vList, aList, sList);
       renderHistogramSvg(filtered);
 
       const tbody = document.getElementById('recordsTbody');
       document.getElementById('recordsCountNote').textContent = `共 ${filtered.length} 筆紀錄`;
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="11" style="color:var(--text-muted); padding:18px;">目前尚無紀錄，可貼上 Apps Script 網址或點上方「🧪 預覽三模式 28 人示範」。</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="color:var(--text-muted); padding:18px;">目前尚無紀錄，可貼上 Apps Script 網址或點上方「🧪 預覽四模式 28 人示範」。</td></tr>';
       } else {
         tbody.innerHTML = filtered.map(r => {
           const diff = Math.round(r.times[4] - r.times[0]);
           const cls = diff <= 0 ? 'trend-fast' : 'trend-slow';
-          const badge = r.mode === 'shooting' ? '🎯 射擊' : (r.mode === 'audio' ? '🎧 聽覺' : '👁️ 視覺');
-          const ring = (r.avgRing !== null && r.avgRing !== undefined) ? `${Number(r.avgRing).toFixed(1)} 環` : '-';
+          const badge = r.mode === 'ruler' ? '📏 接尺' : (r.mode === 'shooting' ? '🎯 射擊' : (r.mode === 'audio' ? '🎧 聽覺' : '👁️ 視覺'));
+          let extra = '-';
+          if (r.mode === 'shooting' && r.avgRing !== null && r.avgRing !== undefined) extra = `${Number(r.avgRing).toFixed(1)} 環`;
+          else if (r.mode === 'ruler' && r.avgCm !== null && r.avgCm !== undefined) extra = `${Number(r.avgCm).toFixed(1)} cm`;
+          else if (r.extra && r.extra !== '-') extra = escapeHtml(r.extra);
           return `<tr>
             <td>${escapeHtml(r.seat || '-')}</td>
             <td class="name-col">${escapeHtml(r.name)}</td>
             <td>${badge}</td>
             <td>${Math.round(r.times[0])}</td><td>${Math.round(r.times[1])}</td><td>${Math.round(r.times[2])}</td><td>${Math.round(r.times[3])}</td><td>${Math.round(r.times[4])}</td>
             <td style="font-weight:800;color:#4ade80;">${Number(r.avg).toFixed(1)} ms</td>
-            <td style="color:#facc15;font-weight:700;">${ring}</td>
+            <td style="color:#facc15;font-weight:700;">${extra}</td>
             <td class="${cls}">${diff <= 0 ? `${diff} ms (變快)` : `+${diff} ms (變慢)`}</td>
           </tr>`;
         }).join('');
       }
     }
 
-    function renderTrendSvg(filtered, vList, aList, sList) {
+    function renderTrendSvg(filtered, rList, vList, aList, sList) {
       const svg = document.getElementById('trendSvg');
-      const W = 600, H = 275, padL = 54, padR = 32, padT = 40, padB = 40;
+      const W = 600, H = 275, padL = 54, padR = 32, padT = 42, padB = 40;
       const plotW = W - padL - padR, plotH = H - padT - padB;
-      const isCmp = (activeDashFilter === 'compare3');
+      const isCmp = (activeDashFilter === 'compare4');
       const series = [];
 
       if (isCmp) {
-        const vst = computeGroupStats(vList), ast = computeGroupStats(aList), sst = computeGroupStats(sList);
-        if (sst.count) series.push({ label: `🎯射擊(${sst.overallMean}ms)`, data: sst.roundMeans, overall: sst.overallMean, color: '#00f0ff', dy: -11 });
-        if (vst.count) series.push({ label: `👁️視覺(${vst.overallMean}ms)`, data: vst.roundMeans, overall: vst.overallMean, color: '#4ade80', dy: -11 });
-        if (ast.count) series.push({ label: `🎧聽覺(${ast.overallMean}ms)`, data: ast.roundMeans, overall: ast.overallMean, color: '#c084fc', dy: 16 });
-        document.getElementById('trendSubtitle').textContent = '藍＝射擊｜綠＝視覺｜紫＝聽覺';
+        const rst = computeGroupStats(rList), vst = computeGroupStats(vList), ast = computeGroupStats(aList), sst = computeGroupStats(sList);
+        if (sst.count) series.push({ label: `🎯射擊(${sst.overallMean})`, data: sst.roundMeans, overall: sst.overallMean, color: '#00f0ff', dy: -11 });
+        if (vst.count) series.push({ label: `👁️視覺(${vst.overallMean})`, data: vst.roundMeans, overall: vst.overallMean, color: '#4ade80', dy: -11 });
+        if (rst.count) series.push({ label: `📏接尺(${rst.overallMean})`, data: rst.roundMeans, overall: rst.overallMean, color: '#f59e0b', dy: 16 });
+        if (ast.count) series.push({ label: `🎧聽覺(${ast.overallMean})`, data: ast.roundMeans, overall: ast.overallMean, color: '#c084fc', dy: 16 });
+        document.getElementById('trendSubtitle').textContent = '藍射擊｜綠視覺｜橘接尺｜紫聽覺';
       } else {
         const st = computeGroupStats(filtered);
-        const col = activeDashFilter === 'audio' ? '#c084fc' : (activeDashFilter === 'shooting' ? '#00f0ff' : '#4ade80');
+        const col = activeDashFilter === 'ruler' ? '#f59e0b' : (activeDashFilter === 'audio' ? '#c084fc' : (activeDashFilter === 'shooting' ? '#00f0ff' : '#4ade80'));
         if (st.count) series.push({ label: `全班各次平均 (${st.count}人)`, data: st.roundMeans, overall: st.overallMean, color: col, dy: -11 });
         document.getElementById('trendSubtitle').textContent = st.count ? `黃虛線＝五次總平均 (${st.overallMean} ms)` : '尚無數據';
       }
@@ -2027,15 +2384,15 @@
 
       series.forEach((s, idx) => {
         const pts = s.data.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
-        html += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        html += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
         s.data.forEach((v, i) => {
           const cx = xOf(i), cy = yOf(v);
-          html += `<circle cx="${cx}" cy="${cy}" r="5.2" fill="#0f172a" stroke="${s.color}" stroke-width="3"/>`;
-          html += `<text x="${cx}" y="${cy + s.dy}" text-anchor="middle" fill="${s.color}" font-size="11" font-weight="bold">${v}</text>`;
+          html += `<circle cx="${cx}" cy="${cy}" r="5" fill="#0f172a" stroke="${s.color}" stroke-width="2.8"/>`;
+          html += `<text x="${cx}" y="${cy + s.dy}" text-anchor="middle" fill="${s.color}" font-size="10.5" font-weight="bold">${v}</text>`;
         });
-        const lx = padL + idx * 178;
+        const lx = padL + idx * 134;
         html += `<circle cx="${lx + 5}" cy="16" r="4.5" fill="${s.color}"/>`;
-        html += `<text x="${lx + 14}" y="20" fill="#e2e8f0" font-size="11" font-weight="bold">${s.label}</text>`;
+        html += `<text x="${lx + 13}" y="20" fill="#e2e8f0" font-size="10.5" font-weight="bold">${s.label}</text>`;
       });
       svg.innerHTML = html;
     }
@@ -2059,7 +2416,7 @@
       list.forEach(r => { const b = bins.find(x => Number(r.avg) >= x.min && Number(r.avg) < x.max); if (b) b.count++; });
       const maxC = Math.max(...bins.map(b => b.count), 1);
       const colW = plotW / bins.length, barW = Math.min(42, colW - 12);
-      const fill = activeDashFilter === 'audio' ? '#a855f7' : (activeDashFilter === 'shooting' ? '#00f0ff' : '#4ade80');
+      const fill = activeDashFilter === 'ruler' ? '#f59e0b' : (activeDashFilter === 'audio' ? '#a855f7' : (activeDashFilter === 'shooting' ? '#00f0ff' : '#4ade80'));
       let html = `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.35)" stroke-width="1.2"/>`;
       bins.forEach((b, i) => {
         const h = (b.count / maxC) * plotH, x = padL + i * colW + (colW - barW) / 2, y = padT + plotH - h;
@@ -2080,21 +2437,22 @@
         '胡羽彤','朱昱安','高若寧','羅丞佑','梁予晴','宋晨希','唐子恩','范芯瑀'
       ];
       const demo = [];
-      // 12 visual + 8 audio + 8 shooting = 28 records demonstrating all 3 lines!
+      // 7 ruler + 7 visual + 7 audio + 7 shooting = 28 records!
       names.forEach((name, idx) => {
         const seat = `${String(idx + 1).padStart(2, '0')}號`;
-        const mode = idx < 12 ? 'visual' : (idx < 20 ? 'audio' : 'shooting');
-        const modeLabel = mode === 'visual' ? '視覺變色' : (mode === 'audio' ? '聽覺聲音' : '射擊標靶');
-        const base = mode === 'audio' ? (185 + (idx % 4) * 9) : (mode === 'visual' ? (232 + (idx % 6) * 10) : (352 + (idx % 5) * 16));
+        const mode = idx < 7 ? 'ruler' : (idx < 14 ? 'visual' : (idx < 21 ? 'audio' : 'shooting'));
+        const modeLabel = mode === 'ruler' ? '實體接尺' : (mode === 'visual' ? '視覺變色' : (mode === 'audio' ? '聽覺聲音' : '射擊標靶'));
+        const base = mode === 'audio' ? (185 + (idx % 4) * 8) : (mode === 'ruler' ? (212 + (idx % 5) * 9) : (mode === 'visual' ? (242 + (idx % 5) * 10) : (355 + (idx % 5) * 15)));
         const step = (idx === 10 || idx === 25) ? 12 : -10;
-        const times = [0,1,2,3,4].map(k => Math.max(125, Math.round(base + k * step + Math.sin(idx * 2.9 + k * 2.1) * 14)));
+        const times = [0,1,2,3,4].map(k => Math.max(125, Math.round(base + k * step + Math.sin(idx * 2.9 + k * 2.1) * 12)));
         const avg = Number((times.reduce((a,b) => a + b, 0) / 5).toFixed(1));
         const sd = Number(Math.sqrt(times.reduce((acc,v) => acc + Math.pow(v - avg, 2), 0) / 5).toFixed(1));
         const avgRing = mode === 'shooting' ? Number((7.8 + (idx % 4) * 0.5).toFixed(1)) : null;
-        demo.push({ seat, name, mode, modeLabel, times, avg, sd, diff51: times[4] - times[0], avgRing });
+        const avgCm = mode === 'ruler' ? Number(((0.5 * 9.8 * Math.pow(avg / 1000, 2)) * 100).toFixed(1)) : null;
+        demo.push({ seat, name, mode, modeLabel, times, avg, sd, diff51: times[4] - times[0], avgRing, avgCm, extra: avgRing ? `${avgRing}環` : (avgCm ? `${avgCm}cm` : '-') });
       });
       classRecords = demo;
-      dashUpdatedText.textContent = '🧪 示範數據：28 人（視覺 12 + 聽覺 8 + 神槍手 8）';
+      dashUpdatedText.textContent = '🧪 示範數據：28 人（接尺 7 + 視覺 7 + 聽覺 7 + 神槍手 7）';
       renderDashboard();
     }
 
