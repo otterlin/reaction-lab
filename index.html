@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>神經反應時間綜合實驗室｜視覺變色 × 聽覺聲音 × 神槍手射擊</title>
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --card-bg: rgba(18, 26, 42, 0.94);
+      --text-light: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #00f0ff;
+      --accent-blue: #38bdf8;
+      --accent-green: #4ade80;
+      --accent-purple: #c084fc;
+      --accent-amber: #facc15;
+      --accent-red: #ff3b5c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Header & Live 5-Round HUD */
+    header {
+      background: rgba(10, 15, 28, 0.96);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 25;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #22c55e 0%, #38bdf8 55%, #a855f7 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    }
+
+    .brand h1 {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .brand p {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .hud-rounds {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .round-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 5px 10px;
+      min-width: 72px;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .round-box.active {
+      border-color: var(--accent-amber);
+      background: rgba(250, 204, 21, 0.14);
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+    }
+
+    .round-box.done {
+      border-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .round-box .r-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .round-box .r-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .round-box.done .r-val { color: var(--accent-blue); }
+
+    .avg-box {
+      background: rgba(74, 222, 128, 0.14);
+      border: 1px solid var(--accent-green);
+      border-radius: 8px;
+      padding: 5px 12px;
+      min-width: 98px;
+      text-align: center;
+    }
+
+    .avg-box .r-label { font-size: 0.68rem; color: #bbf7d0; display: block; }
+    .avg-box .r-val { font-size: 0.98rem; font-weight: 800; color: var(--accent-green); font-variant-numeric: tabular-nums; }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-light);
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .btn-small:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--accent-blue);
+    }
+
+    .cloud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .cloud-dot.connected {
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .clicker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      transition: all 0.18s ease;
+    }
+
+    .clicker-pill.pulse {
+      background: rgba(74, 222, 128, 0.3);
+      border-color: var(--accent-green);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.65);
+    }
+
+    /* Unified 3-Mode Bar + Student Name Bar */
+    .mode-bar {
+      background: rgba(15, 23, 42, 0.94);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mode-btn:hover { color: #ffffff; }
+
+    .mode-btn.active-visual {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #052e16;
+      box-shadow: 0 2px 12px rgba(34, 197, 94, 0.45);
+    }
+
+    .mode-btn.active-audio {
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      color: #ffffff;
+      box-shadow: 0 2px 12px rgba(168, 85, 247, 0.5);
+    }
+
+    .mode-btn.active-shooting {
+      background: linear-gradient(135deg, #00f0ff, #0284c7);
+      color: #06101e;
+      box-shadow: 0 2px 12px rgba(0, 240, 255, 0.5);
+    }
+
+    .student-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .student-bar input {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 0.84rem;
+      outline: none;
+      padding: 3px 5px;
+      font-family: inherit;
+    }
+
+    .student-bar input::placeholder { color: #94a3b8; }
+    .student-bar input.seat-input { width: 66px; border-right: 1px solid rgba(255, 255, 255, 0.15); }
+    .student-bar input.name-input { width: 98px; }
+
+    .mode-tip {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    /* Main Arena */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #arena {
+      flex: 1;
+      width: 100%;
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: background-color 0.06s ease;
+    }
+
+    /* Visual & Audio Arena States */
+    #arena.state-idle { background: linear-gradient(145deg, #1e3a8a, #2563eb); }
+    #arena.state-audio-idle { background: linear-gradient(145deg, #4c1d95, #6d28d9); }
+    #arena.state-wait { background: linear-gradient(145deg, #991b1b, #dc2626); }
+    #arena.state-audio-listen { background: linear-gradient(145deg, #1e1b4b, #312e81); }
+    #arena.state-go { background: #16a34a; }
+    #arena.state-foul { background: linear-gradient(145deg, #b45309, #d97706); }
+    #arena.state-round-done { background: linear-gradient(145deg, #0369a1, #0284c7); }
+    #arena.state-finished { background: #0b1120; cursor: default; }
+
+    /* Shooting Arena Tactical Theme */
+    #arena.state-shooting-range {
+      background-color: #0b101b;
+      background-image:
+        radial-gradient(circle at 50% 40%, rgba(22, 34, 56, 0.85) 0%, rgba(9, 13, 22, 0.95) 75%),
+        linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      cursor: crosshair;
+    }
+
+    #arena.state-shooting-foul {
+      background-color: rgba(255, 59, 92, 0.2);
+      animation: shake 0.35s ease;
+      cursor: crosshair;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* Visual / Audio Center Prompt */
+    .zone-content {
+      max-width: 650px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .zone-icon { font-size: 3.8rem; margin-bottom: 12px; line-height: 1; }
+    .zone-title {
+      font-size: clamp(1.65rem, 3.8vw, 2.55rem);
+      font-weight: 900;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+    .zone-subtitle {
+      font-size: clamp(0.96rem, 2vw, 1.18rem);
+      color: rgba(255, 255, 255, 0.92);
+      line-height: 1.5;
+    }
+    .zone-badge {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .test-sound-btn {
+      margin-top: 14px;
+      pointer-events: auto;
+      background: rgba(168, 85, 247, 0.3);
+      border: 1px solid rgba(216, 180, 254, 0.75);
+      color: #f3e8ff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .test-sound-btn.hidden { display: none; }
+
+    /* Shooting Mode HUD Status Pill & Pop-up Target */
+    .shoot-status-pill {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(10, 15, 28, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      font-size: 0.92rem;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 12;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .shoot-status-pill.visible { display: flex; }
+
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); }
+    .status-dot.standby { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+    .status-dot.fire { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green); }
+    .status-dot.danger { background: var(--accent-red); box-shadow: 0 0 10px var(--accent-red); }
+
+    #target {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      transform: translate(-50%, -50%) scale(0);
+      border-radius: 50%;
+      pointer-events: none;
+      display: none;
+      z-index: 14;
+      cursor: crosshair;
+    }
+
+    #target.active {
+      display: block;
+      pointer-events: auto;
+      animation: popTarget 0.08s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popTarget {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.5; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    .target-rings {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(
+        circle,
+        #ff2a55 0%, #ff2a55 18%,
+        #ffffff 19%, #ffffff 36%,
+        #ff2a55 37%, #ff2a55 56%,
+        #ffffff 57%, #ffffff 76%,
+        #00f0ff 77%, #00b8d4 100%
+      );
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.75), 0 0 46px rgba(255, 42, 85, 0.45);
+      border: 2px solid #ffffff;
+    }
+
+    .target-rings::before, .target-rings::after {
+      content: "";
+      position: absolute;
+      background: rgba(11, 16, 27, 0.35);
+      pointer-events: none;
+    }
+    .target-rings::before { top: 50%; left: 10%; width: 80%; height: 1px; }
+    .target-rings::after { left: 50%; top: 10%; width: 1px; height: 80%; }
+
+    .hit-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 16;
+      text-align: center;
+      animation: floatUp 0.85s ease-out forwards;
+    }
+
+    .hit-marker .time-tag {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--accent-green);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+      display: block;
+    }
+
+    .hit-marker .acc-tag {
+      font-size: 0.74rem;
+      color: var(--accent-cyan);
+      background: rgba(11, 16, 27, 0.88);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.9); }
+      30% { opacity: 1; transform: translate(-50%, -75%) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -120%) scale(1); }
+    }
+
+    .shot-ripple {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--accent-amber);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 13;
+      animation: rippleOut 0.45s ease-out forwards;
+    }
+
+    @keyframes rippleOut {
+      0% { width: 10px; height: 10px; opacity: 1; }
+      100% { width: 70px; height: 70px; opacity: 0; }
+    }
+
+    /* Shooting Intro Start Card */
+    .shoot-start-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 18px;
+      padding: 26px 30px;
+      width: min(94%, 560px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      z-index: 18;
+      text-align: center;
+    }
+
+    .shoot-start-card.hidden { display: none; }
+    .shoot-start-card h2 { font-size: 1.5rem; margin-bottom: 8px; color: #ffffff; }
+    .shoot-start-card .sub { color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 18px; }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .rule-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .rule-item strong { display: block; color: var(--accent-cyan); font-size: 0.84rem; margin-bottom: 4px; }
+    .rule-item span { font-size: 0.76rem; color: var(--text-muted); line-height: 1.35; display: block; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 11px 24px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(34, 197, 94, 0.4);
+      transition: transform 0.15s;
+    }
+
+    .btn-primary.cyan {
+      background: linear-gradient(135deg, #00f0ff, #0284c7);
+      color: #06101e;
+      box-shadow: 0 4px 18px rgba(0, 240, 255, 0.45);
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); }
+
+    /* Unified 5-Round Summary Card */
+    .summary-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 22px 26px;
+      width: min(95%, 600px);
+      max-height: 86vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px);
+      text-align: center;
+      z-index: 20;
+    }
+
+    .summary-card.hidden { display: none; }
+    .summary-card h2 { font-size: 1.38rem; margin-bottom: 4px; }
+    .summary-card .sub { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 10px; }
+
+    .pathway-note {
+      font-size: 0.78rem;
+      color: #93c5fd;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .hero-avg {
+      background: rgba(74, 222, 128, 0.1);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .hero-avg .lbl { font-size: 0.78rem; color: #bbf7d0; }
+    .hero-avg .big-num { font-size: 2.3rem; font-weight: 900; color: var(--accent-green); font-variant-numeric: tabular-nums; margin: 2px 0; }
+    .hero-avg .sec-num { font-size: 0.84rem; color: #cbd5e1; margin-bottom: 6px; }
+    .rank-pill {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .compare-box {
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+      color: #f3e8ff;
+      line-height: 1.5;
+    }
+
+    .compare-box.hidden { display: none; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9px;
+      padding: 8px 6px;
+    }
+
+    .stat-item .s-lbl { font-size: 0.72rem; color: var(--text-muted); }
+    .stat-item .s-val { font-size: 0.96rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .chart-container {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 10px 8px;
+      margin-bottom: 12px;
+    }
+
+    .bars-area {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      height: 80px;
+      gap: 8px;
+      padding-top: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+    .bar-val { font-size: 0.7rem; color: var(--text-light); margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+    .bar-rect { width: 100%; max-width: 36px; border-radius: 4px 4px 0 0; min-height: 6px; }
+    .bar-name { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* Cloud Upload Panel */
+    .upload-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .upload-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .upload-input {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .upload-input:focus { border-color: var(--accent-blue); }
+
+    .btn-upload {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-upload:disabled { opacity: 0.65; cursor: default; }
+    .upload-msg { margin-top: 5px; font-size: 0.78rem; color: #bae6fd; }
+
+    .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    /* Class Visualization Dashboard Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 22, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .dash-modal {
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      width: min(98vw, 1160px);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
+    }
+
+    .dash-header {
+      padding: 14px 20px;
+      background: rgba(10, 15, 28, 0.98);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dash-header h2 { font-size: 1.15rem; color: #ffffff; }
+    .dash-body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .config-panel {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .config-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .config-row input { flex: 1; min-width: 240px; }
+
+    .share-qr-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .share-qr-row.hidden { display: none; }
+    .share-qr-img { width: 84px; height: 84px; background: #fff; padding: 4px; border-radius: 8px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-card {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi-card .k-lbl { font-size: 0.76rem; color: var(--text-muted); }
+    .kpi-card .k-val { font-size: 1.48rem; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; color: var(--accent-blue); }
+
+    .dash-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-muted);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filter-pill.active { background: var(--accent-blue); color: #06101e; border-color: var(--accent-blue); }
+
+    .charts-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 14px; }
+    .viz-card {
+      background: rgba(30, 41, 59, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .viz-card h3 { font-size: 0.94rem; color: #f8fafc; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+    .viz-svg { width: 100%; height: auto; display: block; }
+
+    .records-wrap {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+    .records-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    .records-table th, .records-table td { padding: 7px 8px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, 0.08); white-space: nowrap; }
+    .records-table th { color: var(--accent-blue); background: rgba(15, 23, 42, 0.75); font-weight: 700; }
+    .records-table td.name-col { font-weight: 700; color: #ffffff; }
+    .trend-fast { color: var(--accent-green); font-weight: 700; }
+    .trend-slow { color: var(--accent-red); font-weight: 700; }
+
+    footer {
+      background: rgba(10, 15, 28, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 20px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .history-list { display: flex; gap: 6px; overflow-x: auto; }
+    .history-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      color: var(--text-light);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 820px) {
+      .kpi-grid, .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid, .rules-grid { grid-template-columns: 1fr; }
+      #target { width: 84px; height: 84px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">⚡</div>
+      <div>
+        <h1>神經反應時間綜合實驗室</h1>
+        <p>視覺變色 × 聽覺聲音 × 神槍手射擊（三合一 5 次平均）</p>
+      </div>
+    </div>
+
+    <div class="hud-rounds">
+      <div class="round-box" id="rbox-0"><span class="r-label">第 1 次</span><span class="r-val">--</span></div>
+      <div class="round-box" id="rbox-1"><span class="r-label">第 2 次</span><span class="r-val">--</span></div>
+      <div class="round-box" id="rbox-2"><span class="r-label">第 3 次</span><span class="r-val">--</span></div>
+      <div class="round-box" id="rbox-3"><span class="r-label">第 4 次</span><span class="r-val">--</span></div>
+      <div class="round-box" id="rbox-4"><span class="r-label">第 5 次</span><span class="r-val">--</span></div>
+      <div class="avg-box">
+        <span class="r-label">5次平均</span>
+        <span class="r-val" id="liveAvgText">-- ms</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-small" id="openDashBtn" title="開啟全班三模式統計看板與 Google Apps Script 連線設定">
+        <span class="cloud-dot" id="cloudDot"></span>📊 全班統計看板
+      </button>
+      <span class="clicker-pill" id="clickerPill">🖊️ 簡報筆已就緒</span>
+      <button class="btn-small" id="fsBtn">⛶ 全螢幕</button>
+      <button class="btn-small" id="soundBtn">🔊 音效開</button>
+      <button class="btn-small" id="resetBtn">↺ 重測</button>
+    </div>
+  </header>
+
+  <div class="mode-bar">
+    <div class="mode-switch" role="tablist" aria-label="切換反應測定模式">
+      <button class="mode-btn active-visual" id="modeVisualBtn" role="tab">👁️ 視覺變色測定</button>
+      <button class="mode-btn" id="modeAudioBtn" role="tab">🎧 聽覺聲音測定</button>
+      <button class="mode-btn" id="modeShootingBtn" role="tab">🎯 神槍手射擊測定</button>
+    </div>
+
+    <div class="student-bar" title="填寫座號與姓名，三種模式皆可直接上傳至全班 Google 試算表">
+      <span>👤</span>
+      <input type="text" id="topSeatInput" class="seat-input" placeholder="座號(選)" maxlength="10" />
+      <input type="text" id="topNameInput" class="name-input" placeholder="請輸入姓名" maxlength="16" />
+    </div>
+
+    <span class="mode-tip" id="modeTip">純視覺：紅轉綠不發聲，支援平板、空白鍵與無線簡報筆</span>
+  </div>
+
+  <main>
+    <div id="arena" class="state-idle" role="button" tabindex="0">
+
+      <!-- Shooting Mode Top Status Pill -->
+      <div class="shoot-status-pill" id="shootStatusPill">
+        <span class="status-dot" id="shootStatusDot"></span>
+        <span id="shootStatusText">準備射擊</span>
+      </div>
+
+      <!-- Shooting Pop-up Target -->
+      <div id="target" role="button" aria-label="射擊標靶">
+        <div class="target-rings"></div>
+      </div>
+
+      <!-- Visual & Audio Center Prompt -->
+      <div class="zone-content" id="zoneContent">
+        <div class="zone-icon" id="zoneIcon">👁️</div>
+        <div class="zone-title" id="zoneTitle">【視覺變色】點擊或按簡報筆開始</div>
+        <div class="zone-subtitle" id="zoneSubtitle">
+          當畫面由<strong>紅色（等待）</strong>經過隨機秒數變成<strong>綠色（立即按下）</strong>時，<br/>
+          請以最快速度按下簡報筆、空白鍵或點擊畫面！共進行 5 次測量。
+        </div>
+        <div class="zone-badge" id="zoneBadge">準備開始第 1 / 5 次測定</div>
+        <div>
+          <button class="test-sound-btn hidden" id="testSoundBtn" type="button">🔊 點此試聽「嗶！」提示音音量</button>
+        </div>
+      </div>
+
+      <!-- Shooting Intro Card -->
+      <div class="shoot-start-card hidden" id="shootStartCard">
+        <h2>🎯 神槍手射擊反應測定</h2>
+        <p class="sub">
+          進階空間反應測驗：標靶將在隨機時間與<strong>隨機座標位置</strong>彈出！<br/>
+          考驗「大腦視覺空間定位」＋「小腦協調手部移動瞄準紅心」的 <strong>5 發平均反應時間</strong>。
+        </p>
+        <div class="rules-grid">
+          <div class="rule-item"><strong>1. 隨機位置</strong><span>1.2～3.4 秒隨機座標彈出標靶。</span></div>
+          <div class="rule-item"><strong>2. 瞄準紅心</strong><span>點擊命中記錄毫秒與 6～10 環準度。</span></div>
+          <div class="rule-item"><strong>3. 嚴禁搶快</strong><span>未出現前提前開槍將犯規重測該發。</span></div>
+        </div>
+        <button class="btn-primary cyan" id="shootStartBtn" type="button">🎯 開始 5 發射擊測定</button>
+      </div>
+
+      <!-- Unified 5-Round Summary Card -->
+      <div class="summary-card hidden" id="summaryCard">
+        <h2 id="summaryTitle">📊 五次反應時間統計報告</h2>
+        <p class="sub" id="summarySub">已完成 5 次反應時間測定</p>
+        <div class="pathway-note" id="pathwayNote"></div>
+
+        <div class="hero-avg">
+          <div class="lbl">五次測量平均反應時間</div>
+          <div class="big-num" id="finalAvgMs">0.0 ms</div>
+          <div class="sec-num" id="finalAvgSec">（約 0.000 秒）</div>
+          <span class="rank-pill" id="rankPill">評定中</span>
+        </div>
+
+        <div class="compare-box hidden" id="compareBox"></div>
+
+        <div class="stats-grid">
+          <div class="stat-item"><div class="s-lbl">⚡ 最快紀錄</div><div class="s-val" id="bestVal">-- ms</div></div>
+          <div class="stat-item"><div class="s-lbl">🐢 最慢紀錄</div><div class="s-val" id="worstVal">-- ms</div></div>
+          <div class="stat-item"><div class="s-lbl">📏 標準差 SD</div><div class="s-val" id="sdVal">±-- ms</div></div>
+          <div class="stat-item"><div class="s-lbl" id="fourthStatLbl">📉 第5－第1次</div><div class="s-val" id="fourthStatVal">--</div></div>
+        </div>
+
+        <div class="chart-container">
+          <div class="bars-area" id="barsArea"></div>
+        </div>
+
+        <div class="upload-box">
+          <div class="upload-row">
+            <input type="text" id="sumSeatInput" class="upload-input" style="width:76px;" placeholder="座號" maxlength="10" />
+            <input type="text" id="sumNameInput" class="upload-input" style="flex:1; min-width:110px;" placeholder="輸入姓名送出全班統計" maxlength="16" />
+            <button class="btn-upload" id="uploadSheetBtn" type="button">☁️ 上傳五次數據</button>
+          </div>
+          <div class="upload-msg" id="uploadMsg">💡 填寫姓名即可將本次數據寫入全班 Google 試算表！</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="againBtn" type="button">↺ 再測一輪 (5次)</button>
+          <button class="btn-small" id="nextModeBtn" type="button">🎯 切換挑戰神槍手</button>
+          <button class="btn-small" id="viewClassFromSumBtn" type="button">📊 看全班三模式趨勢</button>
+          <button class="btn-small" id="copyBtn" type="button">📋 複製數據</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Unified Class Visualization Dashboard Modal -->
+  <div class="modal-backdrop" id="dashboardModal" role="dialog" aria-modal="true">
+    <div class="dash-modal">
+      <div class="dash-header">
+        <h2>📊 全班神經反應時間即時看板（視覺 × 聽覺 × 神槍手三合一）</h2>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span id="dashUpdatedText" style="font-size:0.78rem; color:var(--text-muted);">尚未連線雲端</span>
+          <button class="btn-small" id="toggleAutoRefreshBtn">🔄 自動更新：關</button>
+          <button class="btn-small" id="refreshDashBtn">⟳ 立即更新</button>
+          <button class="btn-small" id="demoDataBtn">🧪 預覽三模式 28 人示範</button>
+          <button class="btn-small" id="closeDashBtn" style="border-color:#ff3b5c; color:#ff7b93;">✕ 關閉</button>
+        </div>
+      </div>
+
+      <div class="dash-body">
+        <div class="config-panel">
+          <div class="config-row">
+            <strong style="font-size:0.84rem; color:var(--accent-blue);">☁️ Google Apps Script 網址：</strong>
+            <input type="text" id="apiUrlInput" class="upload-input" placeholder="貼上部署後的 https://script.google.com/macros/s/.../exec 網址" />
+            <button class="btn-upload" id="saveApiBtn" type="button">儲存並連線</button>
+          </div>
+          <div class="share-qr-row hidden" id="shareQrRow">
+            <img class="share-qr-img" id="shareQrImg" src="" alt="學生專屬三合一實驗室 QR Code" />
+            <div style="flex:1; min-width:220px;">
+              <div style="font-size:0.84rem; font-weight:700; color:var(--accent-green); margin-bottom:4px;">
+                📱 學生專屬免設定連線 QR Code（一個碼玩遍視覺、聽覺、神槍手並自動上傳！）
+              </div>
+              <div id="studentShareUrl" style="font-size:0.74rem; color:#cbd5e1; word-break:break-all; margin-bottom:6px;"></div>
+              <button class="btn-small" id="copyStudentUrlBtn" type="button">🔗 複製學生專屬連結</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-tabs">
+          <div class="filter-pills" id="dashFilterPills">
+            <button class="filter-pill active" data-filter="compare3">🆚 三模式全班趨勢對照</button>
+            <button class="filter-pill" data-filter="visual">👁️ 視覺變色</button>
+            <button class="filter-pill" data-filter="audio">🎧 聽覺聲音</button>
+            <button class="filter-pill" data-filter="shooting">🎯 神槍手射擊</button>
+            <button class="filter-pill" data-filter="all">全部數據</button>
+          </div>
+          <span style="font-size:0.78rem; color:var(--text-muted);">一次看懂「練習效應」與「不同感官／空間協調耗時差異」</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="k-lbl">👥 上傳總人次</div><div class="k-val" id="kpiCount">0 人次</div></div>
+          <div class="kpi-card"><div class="k-lbl">⏱️ 篩選組五次總平均</div><div class="k-val" id="kpiAvg" style="color:var(--accent-green);">-- ms</div></div>
+          <div class="kpi-card"><div class="k-lbl">📉 練習效應（第5－第1次）</div><div class="k-val" id="kpiImprove">-- ms</div></div>
+          <div class="kpi-card"><div class="k-lbl">🎯 神槍手平均準度</div><div class="k-val" id="kpiRing" style="color:var(--accent-amber);">-- 環</div></div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="viz-card">
+            <h3>
+              <span>📈 全班第 1 ～ 5 次趨勢平均折線圖</span>
+              <span style="font-size:0.74rem; color:var(--text-muted);" id="trendSubtitle">綠＝視覺｜紫＝聽覺｜藍＝射擊</span>
+            </h3>
+            <svg id="trendSvg" class="viz-svg" viewBox="0 0 600 275"></svg>
+          </div>
+
+          <div class="viz-card">
+            <h3>
+              <span>📊 全班五次平均分佈直方圖</span>
+              <span style="font-size:0.74rem; color:var(--text-muted);">常態分佈檢視 (ms)</span>
+            </h3>
+            <svg id="histSvg" class="viz-svg" viewBox="0 0 440 275"></svg>
+          </div>
+        </div>
+
+        <div class="records-wrap">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:0.92rem;">📋 全班五次測定明細（最新上傳在前）</strong>
+            <span style="font-size:0.76rem; color:var(--text-muted);" id="recordsCountNote">共 0 筆紀錄</span>
+          </div>
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>座號</th><th>姓名</th><th>模式</th>
+                <th>第1次</th><th>第2次</th><th>第3次</th><th>第4次</th><th>第5次</th>
+                <th>五次平均</th><th>射擊環數</th><th>第5-第1趨勢</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody">
+              <tr><td colspan="11" style="color:var(--text-muted); padding:20px;">尚無雲端數據，可貼上 Apps Script 網址或點上方「🧪 預覽三模式 28 人示範」。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>💡 視覺／聽覺模式支援<strong>無線簡報筆、空白鍵、觸控與滑鼠</strong>；神槍手模式請點擊彈出標靶紅心。</div>
+    <div class="history-list" id="historyList"><span>個人歷次平均：尚無紀錄</span></div>
+  </footer>
+
+  <script>
+    const TOTAL_ROUNDS = 5;
+    let currentMode = 'visual'; // 'visual' | 'audio' | 'shooting'
+    let currentRound = 0;
+    let reactionTimes = [];
+    let waitDurations = [];
+    let accuracyScores = [];
+    let historyRecords = [];
+    let personalAvgs = { visual: null, audio: null, shooting: null };
+
+    // States: IDLE, WAITING, GO, FOUL, ROUND_DONE, FINISHED
+    let state = 'IDLE';
+    let stateChangedAt = 0;
+    let timerId = null;
+    let goTimestamp = 0;
+    let currentRandomWaitSec = 0;
+    let soundOn = true;
+    let audioCtx = null;
+    let clickerPulseTimer = null;
+
+    const CLICKER_TRIGGER_KEYS = new Set([
+      'Space', ' ', 'Enter', 'NumpadEnter',
+      'PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'
+    ]);
+    const KEY_LABELS = {
+      PageDown: '簡報筆 下一頁', PageUp: '簡報筆 上一頁',
+      ArrowRight: '簡報筆 右鍵', ArrowLeft: '簡報筆 左鍵',
+      ArrowDown: '簡報筆 下鍵', ArrowUp: '簡報筆 上鍵',
+      Space: '空白鍵', ' ': '空白鍵', Enter: 'Enter 鍵', NumpadEnter: 'Enter 鍵'
+    };
+
+    // DOM Elements
+    const arena = document.getElementById('arena');
+    const zoneContent = document.getElementById('zoneContent');
+    const zoneIcon = document.getElementById('zoneIcon');
+    const zoneTitle = document.getElementById('zoneTitle');
+    const zoneSubtitle = document.getElementById('zoneSubtitle');
+    const zoneBadge = document.getElementById('zoneBadge');
+    const testSoundBtn = document.getElementById('testSoundBtn');
+
+    const shootStatusPill = document.getElementById('shootStatusPill');
+    const shootStatusDot = document.getElementById('shootStatusDot');
+    const shootStatusText = document.getElementById('shootStatusText');
+    const target = document.getElementById('target');
+    const shootStartCard = document.getElementById('shootStartCard');
+    const shootStartBtn = document.getElementById('shootStartBtn');
+
+    const modeVisualBtn = document.getElementById('modeVisualBtn');
+    const modeAudioBtn = document.getElementById('modeAudioBtn');
+    const modeShootingBtn = document.getElementById('modeShootingBtn');
+    const modeTip = document.getElementById('modeTip');
+
+    const summaryCard = document.getElementById('summaryCard');
+    const summaryTitle = document.getElementById('summaryTitle');
+    const summarySub = document.getElementById('summarySub');
+    const pathwayNote = document.getElementById('pathwayNote');
+    const compareBox = document.getElementById('compareBox');
+    const nextModeBtn = document.getElementById('nextModeBtn');
+    const liveAvgText = document.getElementById('liveAvgText');
+    const clickerPill = document.getElementById('clickerPill');
+    const fsBtn = document.getElementById('fsBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const againBtn = document.getElementById('againBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const historyList = document.getElementById('historyList');
+
+    // Audio Synthesizer
+    function initAudio(force = false) {
+      if (!soundOn && !force) return null;
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      const force = (type === 'audio_stimulus' || type === 'ready_tick');
+      const ctx = initAudio(force);
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (type === 'audio_stimulus') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1000, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.55, now + 0.005);
+        gain.gain.setValueAtTime(0.55, now + 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.21);
+      } else if (type === 'ready_tick') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.045);
+      } else if (type === 'pop') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.065);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (type === 'shot') {
+        const bufferSize = ctx.sampleRate * 0.09;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.025));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass'; filter.frequency.setValueAtTime(1200, now);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        noise.start(now);
+      } else if (type === 'hit') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(1100, now + 0.08);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.09);
+      } else if (type === 'foul') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(165, now);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.24);
+      } else if (type === 'done') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + idx * 0.08);
+          g.gain.setValueAtTime(0.18, now + idx * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.2);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.2);
+        });
+      }
+    }
+
+    function flashClickerIndicator(code) {
+      clickerPill.textContent = `🖊️ 已感應：${KEY_LABELS[code] || code}`;
+      clickerPill.classList.add('pulse');
+      clearTimeout(clickerPulseTimer);
+      clickerPulseTimer = setTimeout(() => {
+        clickerPill.classList.remove('pulse');
+        clickerPill.textContent = '🖊️ 簡報筆已就緒';
+      }, 1300);
+    }
+
+    function updateHUD() {
+      for (let i = 0; i < TOTAL_ROUNDS; i++) {
+        const box = document.getElementById(`rbox-${i}`);
+        const valEl = box.querySelector('.r-val');
+        box.classList.remove('active', 'done');
+        if (i < reactionTimes.length) {
+          box.classList.add('done');
+          valEl.textContent = `${Math.round(reactionTimes[i])} ms`;
+        } else if (i === currentRound && (state === 'WAITING' || state === 'GO')) {
+          box.classList.add('active');
+          valEl.textContent = currentMode === 'shooting' ? '瞄準中' : '測驗中';
+        } else {
+          valEl.textContent = '--';
+        }
+      }
+      if (reactionTimes.length > 0) {
+        const avg = reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length;
+        liveAvgText.textContent = `${avg.toFixed(1)} ms`;
+      } else {
+        liveAvgText.textContent = '-- ms';
+      }
+    }
+
+    function setShootStatus(dotClass, msg) {
+      shootStatusDot.className = 'status-dot ' + dotClass;
+      shootStatusText.textContent = msg;
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      modeVisualBtn.className = 'mode-btn' + (mode === 'visual' ? ' active-visual' : '');
+      modeAudioBtn.className = 'mode-btn' + (mode === 'audio' ? ' active-audio' : '');
+      modeShootingBtn.className = 'mode-btn' + (mode === 'shooting' ? ' active-shooting' : '');
+
+      if (mode === 'visual') {
+        modeTip.textContent = '純視覺：紅轉綠不發聲，支援平板、空白鍵與無線簡報筆';
+        soundBtn.disabled = false; soundBtn.style.opacity = '1';
+        soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
+        clickerPill.style.display = 'inline-flex';
+      } else if (mode === 'audio') {
+        modeTip.textContent = '純聽覺：畫面不變色，隨機秒數發出「嗶！」聲（建議閉眼＋簡報筆）';
+        soundOn = true; soundBtn.textContent = '🔊 聽覺必開';
+        soundBtn.disabled = true; soundBtn.style.opacity = '0.75';
+        clickerPill.style.display = 'inline-flex';
+      } else {
+        modeTip.textContent = '神槍手：隨機座標彈出標靶，點擊紅心測空間定位＋小腦協調！';
+        soundBtn.disabled = false; soundBtn.style.opacity = '1';
+        soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
+        clickerPill.style.display = 'none';
+      }
+      resetAll();
+    }
+
+    function resetAll() {
+      clearTimeout(timerId);
+      currentRound = 0;
+      reactionTimes = [];
+      waitDurations = [];
+      accuracyScores = [];
+      state = 'IDLE';
+      stateChangedAt = performance.now();
+
+      summaryCard.classList.add('hidden');
+      target.classList.remove('active');
+
+      if (currentMode === 'shooting') {
+        arena.className = 'state-shooting-range';
+        zoneContent.style.display = 'none';
+        shootStartCard.classList.remove('hidden');
+        shootStatusPill.classList.add('visible');
+        setShootStatus('', '準備就緒：點擊下方按鈕開始 5 發射擊反應測定');
+      } else if (currentMode === 'visual') {
+        arena.className = 'state-idle';
+        shootStartCard.classList.add('hidden');
+        shootStatusPill.classList.remove('visible');
+        zoneContent.style.display = 'block';
+        zoneIcon.textContent = '👁️';
+        zoneTitle.textContent = '【視覺變色】點擊或按簡報筆開始';
+        zoneSubtitle.innerHTML = '當畫面由<strong>紅色（等待）</strong>經過隨機秒數變成<strong>綠色（立即按下）</strong>時，<br/>請以最快速度<strong>按下簡報筆</strong>、空白鍵或點擊畫面！共測 5 次。';
+        zoneBadge.textContent = '👁️ 準備開始第 1 / 5 次視覺測定';
+        testSoundBtn.classList.add('hidden');
+      } else {
+        arena.className = 'state-audio-idle';
+        shootStartCard.classList.add('hidden');
+        shootStatusPill.classList.remove('visible');
+        zoneContent.style.display = 'block';
+        zoneIcon.textContent = '🎧';
+        zoneTitle.textContent = '【聽覺聲音】點擊或按簡報筆開始';
+        zoneSubtitle.innerHTML = '開始後畫面維持深紫色<strong>完全不變色</strong>（建議閉上眼睛聆聽），<br/>隨機等待 1.5～4.5 秒聽到<strong>「嗶！」</strong>聲瞬間，立即按下簡報筆或點擊！';
+        zoneBadge.textContent = '🎧 準備開始第 1 / 5 次聽覺測定';
+        testSoundBtn.classList.remove('hidden');
+      }
+      updateHUD();
+    }
+
+    function startWaitingRound() {
+      clearTimeout(timerId);
+      initAudio(true);
+      state = 'WAITING';
+      stateChangedAt = performance.now();
+      summaryCard.classList.add('hidden');
+      shootStartCard.classList.add('hidden');
+      target.classList.remove('active');
+      testSoundBtn.classList.add('hidden');
+
+      if (currentMode === 'shooting') {
+        arena.className = 'state-shooting-range';
+        zoneContent.style.display = 'none';
+        shootStatusPill.classList.add('visible');
+        const randomMs = Math.floor(1200 + Math.random() * 2200);
+        currentRandomWaitSec = (randomMs / 1000).toFixed(2);
+        setShootStatus('standby', `🎯 第 ${currentRound + 1} / ${TOTAL_ROUNDS} 發：屏息瞄準，等待標靶彈出...`);
+        updateHUD();
+        timerId = setTimeout(spawnShootingTarget, randomMs);
+      } else {
+        zoneContent.style.display = 'block';
+        const randomMs = Math.floor(1500 + Math.random() * 3000);
+        currentRandomWaitSec = (randomMs / 1000).toFixed(2);
+        if (currentMode === 'visual') {
+          arena.className = 'state-wait';
+          zoneIcon.textContent = '🛑';
+          zoneTitle.textContent = '請等待變成綠色...';
+          zoneSubtitle.innerHTML = '隨機倒數中，畫面變色前<strong>請勿按下簡報筆或點擊</strong>！';
+          zoneBadge.textContent = `👁️ 視覺模式｜第 ${currentRound + 1} / ${TOTAL_ROUNDS} 次測定中`;
+        } else {
+          arena.className = 'state-audio-listen';
+          playSound('ready_tick');
+          zoneIcon.textContent = '🎧';
+          zoneTitle.textContent = '請閉眼專心傾聽...';
+          zoneSubtitle.innerHTML = '畫面<strong>不會變色</strong>！聽到清脆的<strong>「嗶！」</strong>聲立刻按下！';
+          zoneBadge.textContent = `🎧 聽覺模式｜第 ${currentRound + 1} / ${TOTAL_ROUNDS} 次聆聽中`;
+        }
+        updateHUD();
+        timerId = setTimeout(triggerVisualOrAudioStimulus, randomMs);
+      }
+    }
+
+    function triggerVisualOrAudioStimulus() {
+      if (currentMode === 'visual') {
+        requestAnimationFrame(() => {
+          state = 'GO';
+          goTimestamp = performance.now();
+          stateChangedAt = goTimestamp;
+          arena.className = 'state-go';
+          zoneIcon.textContent = '⚡';
+          zoneTitle.textContent = '立即按下！！';
+          zoneSubtitle.textContent = `（本次隨機等待了 ${currentRandomWaitSec} 秒）快按簡報筆或點擊！`;
+          zoneBadge.textContent = `👁️ 視覺模式｜第 ${currentRound + 1} / ${TOTAL_ROUNDS} 次 — 計時中`;
+        });
+      } else {
+        state = 'GO';
+        goTimestamp = performance.now();
+        stateChangedAt = goTimestamp;
+        playSound('audio_stimulus');
+      }
+    }
+
+    function spawnShootingTarget() {
+      const rect = arena.getBoundingClientRect();
+      const padX = 72, padTop = 86, padBottom = 72;
+      const x = padX + Math.random() * Math.max(20, rect.width - padX * 2);
+      const y = padTop + Math.random() * Math.max(20, rect.height - padTop - padBottom);
+      target.style.left = `${x}px`;
+      target.style.top = `${y}px`;
+
+      requestAnimationFrame(() => {
+        target.classList.add('active');
+        state = 'GO';
+        goTimestamp = performance.now();
+        stateChangedAt = goTimestamp;
+        playSound('pop');
+        setShootStatus('fire', `🔥 標靶出現！立即點選靶心！（第 ${currentRound + 1} / ${TOTAL_ROUNDS} 發）`);
+      });
+    }
+
+    function spawnRippleAndMarker(x, y, text, subtext) {
+      const ripple = document.createElement('div');
+      ripple.className = 'shot-ripple';
+      ripple.style.left = `${x}px`; ripple.style.top = `${y}px`;
+      arena.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 460);
+      if (text || subtext) {
+        const marker = document.createElement('div');
+        marker.className = 'hit-marker';
+        marker.style.left = `${x}px`; marker.style.top = `${y}px`;
+        marker.innerHTML = `<span class="time-tag">${text}</span><span class="acc-tag">${subtext}</span>`;
+        arena.appendChild(marker);
+        setTimeout(() => marker.remove(), 860);
+      }
+    }
+
+    // Target Hit Handler (Shooting Mode)
+    target.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (currentMode !== 'shooting' || state !== 'GO') return;
+
+      const hitTime = performance.now();
+      const rt = Math.max(1, hitTime - goTimestamp);
+
+      const tRect = target.getBoundingClientRect();
+      const dist = Math.hypot(e.clientX - (tRect.left + tRect.width / 2), e.clientY - (tRect.top + tRect.height / 2));
+      const ratio = Math.min(1, dist / (tRect.width / 2));
+      const ringScore = Math.max(6, Math.round(10 - ratio * 4));
+
+      const arenaRect = arena.getBoundingClientRect();
+      playSound('shot');
+      target.classList.remove('active');
+      state = 'IDLE';
+
+      reactionTimes.push(rt);
+      waitDurations.push(currentRandomWaitSec);
+      accuracyScores.push(ringScore);
+
+      spawnRippleAndMarker(e.clientX - arenaRect.left, e.clientY - arenaRect.top, `${Math.round(rt)} ms`, ringScore === 10 ? '🎯 正中紅心 10環' : `命中 ${ringScore} 環`);
+
+      currentRound++;
+      updateHUD();
+
+      if (currentRound >= TOTAL_ROUNDS) {
+        setTimeout(showFinalSummary, 420);
+      } else {
+        startWaitingRound();
+      }
+    });
+
+    // Visual & Audio Trigger Handler
+    function handleVisualAudioTrigger() {
+      const now = performance.now();
+      if (state === 'IDLE') {
+        startWaitingRound();
+      } else if (state === 'ROUND_DONE' || state === 'FOUL') {
+        if (now - stateChangedAt < 350) return;
+        startWaitingRound();
+      } else if (state === 'WAITING') {
+        clearTimeout(timerId);
+        state = 'FOUL';
+        stateChangedAt = now;
+        playSound('foul');
+        arena.className = 'state-foul';
+        zoneIcon.textContent = '⚠️';
+        zoneTitle.textContent = '太早按下囉！（搶快犯規）';
+        zoneSubtitle.textContent = currentMode === 'visual' ? '還沒變成綠色就按下了，本發重新計算。' : '還沒聽到「嗶！」聲就按下了，本發重新計算。';
+        zoneBadge.textContent = `按簡報筆或點擊畫面，重測第 ${currentRound + 1} / ${TOTAL_ROUNDS} 次`;
+      } else if (state === 'GO') {
+        const rt = Math.max(1, now - goTimestamp);
+        playSound('hit');
+        reactionTimes.push(rt);
+        waitDurations.push(currentRandomWaitSec);
+        currentRound++;
+        updateHUD();
+
+        if (currentRound >= TOTAL_ROUNDS) {
+          showFinalSummary();
+        } else {
+          state = 'ROUND_DONE';
+          stateChangedAt = now;
+          arena.className = 'state-round-done';
+          zoneIcon.textContent = '✅';
+          zoneTitle.textContent = `${Math.round(rt)} ms （${(rt / 1000).toFixed(3)} 秒）`;
+          zoneSubtitle.innerHTML = `第 ${currentRound} 次完成！（隨機等待 ${currentRandomWaitSec} 秒）`;
+          zoneBadge.textContent = `👉 按簡報筆或點擊畫面，繼續第 ${currentRound + 1} / ${TOTAL_ROUNDS} 次`;
+        }
+      }
+    }
+
+    // Arena Pointer Down
+    arena.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.summary-card') || e.target.closest('.shoot-start-card') || e.target.closest('#testSoundBtn')) return;
+
+      if (currentMode === 'shooting') {
+        const arenaRect = arena.getBoundingClientRect();
+        const lx = e.clientX - arenaRect.left;
+        const ly = e.clientY - arenaRect.top;
+        if (state === 'WAITING') {
+          clearTimeout(timerId);
+          playSound('foul');
+          arena.className = 'state-shooting-range state-shooting-foul';
+          spawnRippleAndMarker(lx, ly, '⚠️ 搶快犯規！', '本發重新計時');
+          setShootStatus('danger', `⚠️ 標靶尚未出現就開槍！第 ${currentRound + 1} 發將重新準備...`);
+          state = 'IDLE';
+          timerId = setTimeout(startWaitingRound, 1050);
+        } else if (state === 'GO') {
+          spawnRippleAndMarker(lx, ly, '', '未命中標靶！請點選靶心');
+        }
+      } else {
+        handleVisualAudioTrigger();
+      }
+    });
+
+    function getRank(avgMs, mode) {
+      if (mode === 'shooting') {
+        if (avgMs < 240) return { label: '⚡ 閃電神槍手 (<240ms)', color: '#00f0ff' };
+        if (avgMs < 310) return { label: '🦅 特種部隊射手 (240~310ms)', color: '#4ade80' };
+        if (avgMs < 390) return { label: '🎯 精準狙擊手 (310~390ms)', color: '#facc15' };
+        return { label: '🛡️ 穩健靶場射手 (>390ms)', color: '#cbd5e1' };
+      }
+      if (avgMs < 185) return { label: '⚡ 閃電級神經反射 (<185ms)', color: '#38bdf8' };
+      if (avgMs < 240) return { label: '🦅 極速反應王 (185~240ms)', color: '#4ade80' };
+      if (avgMs < 300) return { label: '🎯 敏捷反應力 (240~300ms)', color: '#facc15' };
+      return { label: '🛡️ 穩健反應射手 (>300ms)', color: '#cbd5e1' };
+    }
+
+    function showFinalSummary() {
+      state = 'FINISHED';
+      stateChangedAt = performance.now();
+      playSound('done');
+      arena.className = 'state-finished';
+      zoneContent.style.display = 'none';
+      shootStartCard.classList.add('hidden');
+      shootStatusPill.classList.remove('visible');
+      target.classList.remove('active');
+      summaryCard.classList.remove('hidden');
+      updateHUD();
+
+      const avg = reactionTimes.reduce((a, b) => a + b, 0) / TOTAL_ROUNDS;
+      const best = Math.min(...reactionTimes);
+      const worst = Math.max(...reactionTimes);
+      const sd = Math.sqrt(reactionTimes.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / TOTAL_ROUNDS);
+      const diff51 = Math.round(reactionTimes[4] - reactionTimes[0]);
+      const avgRing = accuracyScores.length === TOTAL_ROUNDS
+        ? Number((accuracyScores.reduce((a, b) => a + b, 0) / TOTAL_ROUNDS).toFixed(1))
+        : null;
+
+      personalAvgs[currentMode] = avg;
+      lastSessionAvgRing = avgRing;
+
+      if (currentMode === 'visual') {
+        summaryTitle.textContent = '📊 五次【👁️ 視覺變色】反應統計報告';
+        summarySub.textContent = '純視覺刺激（紅轉綠無聲）五次測定完成';
+        pathwayNote.textContent = '🧬 視覺路徑：眼(視網膜) → 視神經 → 大腦視覺區 → 運動區 → 脊髓 → 脊神經 → 手部肌肉';
+        nextModeBtn.textContent = '🎯 切換挑戰神槍手射擊';
+        nextModeBtn.dataset.next = 'shooting';
+      } else if (currentMode === 'audio') {
+        summaryTitle.textContent = '📊 五次【🎧 聽覺聲音】反應統計報告';
+        summarySub.textContent = '純聽覺刺激（畫面不變色）五次測定完成';
+        pathwayNote.textContent = '🧬 聽覺路徑：耳(耳蝸) → 聽神經 → 大腦聽覺區 → 運動區 → 脊髓 → 脊神經 → 手部肌肉';
+        nextModeBtn.textContent = '🎯 切換挑戰神槍手射擊';
+        nextModeBtn.dataset.next = 'shooting';
+      } else {
+        summaryTitle.textContent = '🎯 五發【神槍手射擊】反應統計報告';
+        summarySub.textContent = '隨機座標空間定位＋小腦手眼協調五發測定完成';
+        pathwayNote.textContent = '🧬 射擊路徑：眼 → 視神經 → 大腦(視覺定位＋運動區) ＋【小腦協調瞄準】→ 脊髓 → 脊神經 → 手部肌肉';
+        nextModeBtn.textContent = '👁️ 切換測視覺變色';
+        nextModeBtn.dataset.next = 'visual';
+      }
+
+      document.getElementById('finalAvgMs').textContent = `${avg.toFixed(1)} ms`;
+      document.getElementById('finalAvgSec').textContent = `（約 ${(avg / 1000).toFixed(3)} 秒）`;
+      document.getElementById('bestVal').textContent = `${Math.round(best)} ms`;
+      document.getElementById('worstVal').textContent = `${Math.round(worst)} ms`;
+      document.getElementById('sdVal').textContent = `±${sd.toFixed(1)} ms`;
+
+      if (currentMode === 'shooting' && avgRing !== null) {
+        document.getElementById('fourthStatLbl').textContent = '🎯 平均命中準度';
+        document.getElementById('fourthStatVal').textContent = `${avgRing} 環`;
+        document.getElementById('fourthStatVal').style.color = '#facc15';
+      } else {
+        document.getElementById('fourthStatLbl').textContent = '📉 第5－第1次';
+        document.getElementById('fourthStatVal').textContent = diff51 <= 0 ? `${diff51} ms` : `+${diff51} ms`;
+        document.getElementById('fourthStatVal').style.color = diff51 <= 0 ? '#4ade80' : '#ff3b5c';
+      }
+
+      const rank = getRank(avg, currentMode);
+      const rankPill = document.getElementById('rankPill');
+      rankPill.textContent = rank.label;
+      rankPill.style.color = rank.color;
+      rankPill.style.borderColor = rank.color;
+
+      // Personal cross-mode comparison card
+      const doneModes = Object.entries(personalAvgs).filter(([, v]) => v !== null);
+      if (doneModes.length >= 2) {
+        const parts = [];
+        if (personalAvgs.visual !== null) parts.push(`👁️ 視覺：<strong>${personalAvgs.visual.toFixed(1)} ms</strong>`);
+        if (personalAvgs.audio !== null) parts.push(`🎧 聽覺：<strong>${personalAvgs.audio.toFixed(1)} ms</strong>`);
+        if (personalAvgs.shooting !== null) parts.push(`🎯 射擊：<strong>${personalAvgs.shooting.toFixed(1)} ms</strong>`);
+        let extra = '';
+        if (personalAvgs.visual !== null && personalAvgs.shooting !== null) {
+          const d = personalAvgs.shooting - personalAvgs.visual;
+          extra = `<br/>💡 空間瞄準射擊比單純變色多了 <strong>${d.toFixed(1)} ms</strong>（大腦定位＋小腦協調時間）`;
+        }
+        compareBox.innerHTML = `🆚 <strong>你的個人跨模式 5 次平均對照</strong><br/>${parts.join('　｜　')}${extra}`;
+        compareBox.classList.remove('hidden');
+      } else {
+        compareBox.classList.add('hidden');
+      }
+
+      // Render 5-round bar chart
+      const barsArea = document.getElementById('barsArea');
+      barsArea.innerHTML = '';
+      const maxVal = Math.max(...reactionTimes, 350);
+      const grad = currentMode === 'visual'
+        ? 'linear-gradient(180deg,#4ade80,#16a34a)'
+        : (currentMode === 'audio' ? 'linear-gradient(180deg,#c084fc,#7c3aed)' : 'linear-gradient(180deg,#00f0ff,#0284c7)');
+
+      reactionTimes.forEach((rt, idx) => {
+        const pct = Math.max(12, Math.min(100, (rt / maxVal) * 100));
+        const col = document.createElement('div');
+        col.className = 'bar-col';
+        const subLbl = currentMode === 'shooting' ? `第${idx + 1}發(${accuracyScores[idx]}環)` : `第${idx + 1}次`;
+        col.innerHTML = `<span class="bar-val">${Math.round(rt)}</span><div class="bar-rect" style="height:${pct}%;background:${grad};"></div><span class="bar-name">${subLbl}</span>`;
+        barsArea.appendChild(col);
+      });
+
+      historyRecords.unshift({ mode: currentMode, avg: avg.toFixed(1) });
+      if (historyRecords.length > 6) historyRecords.pop();
+      renderHistory();
+
+      // Prepare Upload Box
+      uploadedCurrentSession = false;
+      uploadSheetBtn.disabled = false;
+      uploadSheetBtn.textContent = '☁️ 上傳五次數據';
+      sumNameInput.value = topNameInput.value;
+      sumSeatInput.value = topSeatInput.value;
+      uploadMsg.style.color = '#bae6fd';
+      uploadMsg.textContent = gasApiUrl
+        ? '✅ 已連線至全班 Google 試算表！確認姓名即可一鍵上傳至全班趨勢看板。'
+        : '💡 填寫姓名後點擊上傳（老師可點右上角「📊 全班統計看板」貼上 Google Apps Script 網址）。';
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '<span>個人歷次平均：</span>';
+      historyRecords.forEach((rec, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'history-chip';
+        const icon = rec.mode === 'visual' ? '👁️' : (rec.mode === 'audio' ? '🎧' : '🎯');
+        chip.textContent = `${icon} #${historyRecords.length - idx}: ${rec.avg} ms`;
+        historyList.appendChild(chip);
+      });
+    }
+
+    // Mode & Button Listeners
+    modeVisualBtn.addEventListener('click', () => { modeVisualBtn.blur(); setMode('visual'); });
+    modeAudioBtn.addEventListener('click', () => { modeAudioBtn.blur(); setMode('audio'); });
+    modeShootingBtn.addEventListener('click', () => { modeShootingBtn.blur(); setMode('shooting'); });
+    shootStartBtn.addEventListener('click', (e) => { e.stopPropagation(); startWaitingRound(); });
+
+    testSoundBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    testSoundBtn.addEventListener('click', (e) => { e.stopPropagation(); testSoundBtn.blur(); playSound('audio_stimulus'); });
+
+    againBtn.addEventListener('click', () => { againBtn.blur(); resetAll(); startWaitingRound(); });
+    nextModeBtn.addEventListener('click', () => { nextModeBtn.blur(); setMode(nextModeBtn.dataset.next || 'shooting'); });
+    resetBtn.addEventListener('click', () => { resetBtn.blur(); resetAll(); });
+
+    fsBtn.addEventListener('click', () => {
+      fsBtn.blur();
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fsBtn.textContent = document.fullscreenElement ? '⛶ 退出全螢幕' : '⛶ 全螢幕';
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundBtn.blur();
+      if (currentMode === 'audio') return;
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
+    });
+
+    copyBtn.addEventListener('click', () => {
+      copyBtn.blur();
+      if (reactionTimes.length < TOTAL_ROUNDS) return;
+      const avg = (reactionTimes.reduce((a, b) => a + b, 0) / TOTAL_ROUNDS).toFixed(1);
+      const modeName = currentMode === 'visual' ? '視覺變色' : (currentMode === 'audio' ? '聽覺聲音' : '神槍手射擊');
+      const details = reactionTimes.map((t, i) => `第${i + 1}次: ${Math.round(t)}ms`).join(', ');
+      let text = `【${modeName}反應時間測定】\n${details}\n五次平均：${avg} ms (${(avg / 1000).toFixed(3)} 秒)`;
+      if (lastSessionAvgRing !== null) text += `｜平均準度：${lastSessionAvgRing} 環`;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = '✅ 已複製！';
+        setTimeout(() => { copyBtn.textContent = orig; }, 1600);
+      });
+    });
+
+    // Keyboard & Presentation Clicker Support (Active for Visual & Audio modes)
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
+        if (e.code === 'Escape') document.activeElement.blur();
+        return;
+      }
+      if (dashboardModal.classList.contains('open')) {
+        if (e.code === 'Escape') closeDashboard();
+        return;
+      }
+      if (e.code === 'Escape' || e.code === 'KeyR') {
+        if (e.code === 'KeyR' && (e.ctrlKey || e.metaKey)) return;
+        if (document.fullscreenElement && e.code === 'Escape') return;
+        e.preventDefault();
+        resetAll();
+        return;
+      }
+      if (currentMode === 'shooting') return; // Shooting requires aiming with mouse/touch
+
+      if (CLICKER_TRIGGER_KEYS.has(e.code) || CLICKER_TRIGGER_KEYS.has(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        flashClickerIndicator(KEY_LABELS[e.code] ? e.code : e.key);
+        if (state === 'FINISHED') {
+          if (performance.now() - stateChangedAt < 1200) return;
+          resetAll();
+          startWaitingRound();
+        } else {
+          handleVisualAudioTrigger();
+        }
+      }
+    }, true);
+
+    // ================= GOOGLE SHEETS + 3-MODE CLASS DASHBOARD =================
+    const STORAGE_KEY_API = 'reaction_gas_api_url';
+    const STORAGE_KEY_NAME = 'reaction_student_name';
+    const STORAGE_KEY_SEAT = 'reaction_student_seat';
+
+    const openDashBtn = document.getElementById('openDashBtn');
+    const viewClassFromSumBtn = document.getElementById('viewClassFromSumBtn');
+    const closeDashBtn = document.getElementById('closeDashBtn');
+    const dashboardModal = document.getElementById('dashboardModal');
+    const cloudDot = document.getElementById('cloudDot');
+    const topNameInput = document.getElementById('topNameInput');
+    const topSeatInput = document.getElementById('topSeatInput');
+    const sumNameInput = document.getElementById('sumNameInput');
+    const sumSeatInput = document.getElementById('sumSeatInput');
+    const uploadSheetBtn = document.getElementById('uploadSheetBtn');
+    const uploadMsg = document.getElementById('uploadMsg');
+
+    const apiUrlInput = document.getElementById('apiUrlInput');
+    const saveApiBtn = document.getElementById('saveApiBtn');
+    const shareQrRow = document.getElementById('shareQrRow');
+    const shareQrImg = document.getElementById('shareQrImg');
+    const studentShareUrl = document.getElementById('studentShareUrl');
+    const copyStudentUrlBtn = document.getElementById('copyStudentUrlBtn');
+    const refreshDashBtn = document.getElementById('refreshDashBtn');
+    const toggleAutoRefreshBtn = document.getElementById('toggleAutoRefreshBtn');
+    const demoDataBtn = document.getElementById('demoDataBtn');
+    const dashUpdatedText = document.getElementById('dashUpdatedText');
+    const dashFilterPills = Array.from(document.querySelectorAll('#dashFilterPills .filter-pill'));
+
+    let gasApiUrl = '';
+    let uploadedCurrentSession = false;
+    let lastSessionAvgRing = null;
+    let activeDashFilter = 'compare3'; // 'compare3' | 'visual' | 'audio' | 'shooting' | 'all'
+    let classRecords = [];
+    let autoRefreshTimer = null;
+    let autoRefreshOn = false;
+
+    function initCloudSettings() {
+      const params = new URLSearchParams(window.location.search);
+      const urlApi = params.get('api');
+      if (urlApi && urlApi.startsWith('https://script.google.com/')) {
+        gasApiUrl = urlApi.trim();
+        localStorage.setItem(STORAGE_KEY_API, gasApiUrl);
+      } else {
+        gasApiUrl = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+      }
+      const savedName = localStorage.getItem(STORAGE_KEY_NAME) || '';
+      const savedSeat = localStorage.getItem(STORAGE_KEY_SEAT) || '';
+      topNameInput.value = savedName; sumNameInput.value = savedName;
+      topSeatInput.value = savedSeat; sumSeatInput.value = savedSeat;
+      updateApiUI();
+    }
+
+    function updateApiUI() {
+      apiUrlInput.value = gasApiUrl;
+      if (gasApiUrl) {
+        cloudDot.classList.add('connected');
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareLink = `${baseUrl}?api=${encodeURIComponent(gasApiUrl)}`;
+        studentShareUrl.textContent = shareLink;
+        shareQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(shareLink)}`;
+        shareQrRow.classList.remove('hidden');
+      } else {
+        cloudDot.classList.remove('connected');
+        shareQrRow.classList.add('hidden');
+      }
+    }
+
+    topNameInput.addEventListener('input', () => { sumNameInput.value = topNameInput.value; localStorage.setItem(STORAGE_KEY_NAME, topNameInput.value.trim()); });
+    sumNameInput.addEventListener('input', () => { topNameInput.value = sumNameInput.value; localStorage.setItem(STORAGE_KEY_NAME, sumNameInput.value.trim()); });
+    topSeatInput.addEventListener('input', () => { sumSeatInput.value = topSeatInput.value; localStorage.setItem(STORAGE_KEY_SEAT, topSeatInput.value.trim()); });
+    sumSeatInput.addEventListener('input', () => { topSeatInput.value = sumSeatInput.value; localStorage.setItem(STORAGE_KEY_SEAT, sumSeatInput.value.trim()); });
+
+    async function uploadToGoogleSheet() {
+      if (reactionTimes.length < TOTAL_ROUNDS) return;
+      const name = sumNameInput.value.trim();
+      const seat = sumSeatInput.value.trim();
+      if (!name) {
+        uploadMsg.style.color = '#ff7b93';
+        uploadMsg.textContent = '⚠️ 請先填寫姓名再送出！';
+        sumNameInput.focus();
+        return;
+      }
+      if (!gasApiUrl) {
+        uploadMsg.style.color = '#facc15';
+        uploadMsg.textContent = '⚠️ 尚未設定 Google Apps Script 網址！請點右上角「📊 全班統計看板」貼上網址。';
+        return;
+      }
+      if (uploadedCurrentSession) return;
+
+      const rTimes = reactionTimes.map(t => Math.round(t));
+      const avg = Number((rTimes.reduce((a, b) => a + b, 0) / TOTAL_ROUNDS).toFixed(1));
+      const sd = Number(Math.sqrt(rTimes.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / TOTAL_ROUNDS).toFixed(1));
+
+      uploadSheetBtn.disabled = true;
+      uploadSheetBtn.textContent = '⏳ 上傳中...';
+      try {
+        const res = await fetch(gasApiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ name, seat, mode: currentMode, times: rTimes, avg, sd, avgRing: lastSessionAvgRing })
+        });
+        let ok = res.ok, errMsg = '';
+        try { const d = await res.json(); ok = !!d.ok; errMsg = d.error || ''; } catch (_) {}
+        if (!ok) throw new Error(errMsg || '回應異常');
+        uploadedCurrentSession = true;
+        uploadSheetBtn.textContent = '✅ 已上傳至全班';
+        uploadMsg.style.color = '#4ade80';
+        uploadMsg.textContent = `🎉 ${name} 的 5 次數據（平均 ${avg} ms）已成功寫入全班 Google 試算表！`;
+      } catch (err) {
+        uploadSheetBtn.disabled = false;
+        uploadSheetBtn.textContent = '☁️ 重新上傳';
+        uploadMsg.style.color = '#ff7b93';
+        uploadMsg.textContent = `❌ 上傳失敗：${err.message}`;
+      }
+    }
+
+    uploadSheetBtn.addEventListener('click', () => { uploadSheetBtn.blur(); uploadToGoogleSheet(); });
+
+    async function fetchClassStats() {
+      if (!gasApiUrl) {
+        dashUpdatedText.textContent = '尚未填入 Apps Script 網址（可點「🧪 預覽三模式 28 人示範」）';
+        renderDashboard();
+        return;
+      }
+      dashUpdatedText.textContent = '⏳ 正在同步 Google 試算表...';
+      try {
+        const sep = gasApiUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${gasApiUrl}${sep}mode=all&_t=${Date.now()}`, { redirect: 'follow' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || '讀取失敗');
+        classRecords = Array.isArray(data.records) ? data.records : [];
+        dashUpdatedText.textContent = `✅ 雲端已同步 (${data.updatedAt || new Date().toLocaleTimeString()})`;
+        renderDashboard();
+      } catch (err) {
+        dashUpdatedText.textContent = `❌ 讀取失敗：${err.message}`;
+      }
+    }
+
+    function computeGroupStats(list) {
+      if (!list.length) return { count: 0, roundMeans: [0,0,0,0,0], overallMean: 0, improveMean: 0, avgRingMean: null };
+      const sums = [0,0,0,0,0];
+      let avgSum = 0, ringSum = 0, ringCnt = 0;
+      list.forEach(r => {
+        for (let i = 0; i < 5; i++) sums[i] += Number(r.times[i]);
+        avgSum += Number(r.avg);
+        if (r.avgRing !== null && r.avgRing !== undefined && !isNaN(Number(r.avgRing))) { ringSum += Number(r.avgRing); ringCnt++; }
+      });
+      const roundMeans = sums.map(s => Number((s / list.length).toFixed(1)));
+      const overallMean = Number((avgSum / list.length).toFixed(1));
+      return {
+        count: list.length,
+        roundMeans,
+        overallMean,
+        improveMean: Number((roundMeans[4] - roundMeans[0]).toFixed(1)),
+        avgRingMean: ringCnt > 0 ? Number((ringSum / ringCnt).toFixed(1)) : null
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function renderDashboard() {
+      const vList = classRecords.filter(r => r.mode === 'visual');
+      const aList = classRecords.filter(r => r.mode === 'audio');
+      const sList = classRecords.filter(r => r.mode === 'shooting');
+      const filtered = activeDashFilter === 'visual' ? vList
+        : (activeDashFilter === 'audio' ? aList : (activeDashFilter === 'shooting' ? sList : classRecords));
+
+      const st = computeGroupStats(filtered);
+      const sst = computeGroupStats(sList);
+
+      document.getElementById('kpiCount').textContent = `${st.count} 人次`;
+      document.getElementById('kpiAvg').textContent = st.count ? `${st.overallMean} ms` : '-- ms';
+      document.getElementById('kpiRing').textContent = sst.avgRingMean !== null ? `${sst.avgRingMean} 環` : '-- 環';
+
+      const impEl = document.getElementById('kpiImprove');
+      if (!st.count) { impEl.textContent = '-- ms'; impEl.style.color = '#94a3b8'; }
+      else {
+        impEl.textContent = `${st.improveMean > 0 ? '+' : ''}${st.improveMean} ms`;
+        impEl.style.color = st.improveMean <= 0 ? '#4ade80' : '#ff3b5c';
+      }
+
+      renderTrendSvg(filtered, vList, aList, sList);
+      renderHistogramSvg(filtered);
+
+      const tbody = document.getElementById('recordsTbody');
+      document.getElementById('recordsCountNote').textContent = `共 ${filtered.length} 筆紀錄`;
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="11" style="color:var(--text-muted); padding:18px;">目前尚無紀錄，可貼上 Apps Script 網址或點上方「🧪 預覽三模式 28 人示範」。</td></tr>';
+      } else {
+        tbody.innerHTML = filtered.map(r => {
+          const diff = Math.round(r.times[4] - r.times[0]);
+          const cls = diff <= 0 ? 'trend-fast' : 'trend-slow';
+          const badge = r.mode === 'shooting' ? '🎯 射擊' : (r.mode === 'audio' ? '🎧 聽覺' : '👁️ 視覺');
+          const ring = (r.avgRing !== null && r.avgRing !== undefined) ? `${Number(r.avgRing).toFixed(1)} 環` : '-';
+          return `<tr>
+            <td>${escapeHtml(r.seat || '-')}</td>
+            <td class="name-col">${escapeHtml(r.name)}</td>
+            <td>${badge}</td>
+            <td>${Math.round(r.times[0])}</td><td>${Math.round(r.times[1])}</td><td>${Math.round(r.times[2])}</td><td>${Math.round(r.times[3])}</td><td>${Math.round(r.times[4])}</td>
+            <td style="font-weight:800;color:#4ade80;">${Number(r.avg).toFixed(1)} ms</td>
+            <td style="color:#facc15;font-weight:700;">${ring}</td>
+            <td class="${cls}">${diff <= 0 ? `${diff} ms (變快)` : `+${diff} ms (變慢)`}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
+    function renderTrendSvg(filtered, vList, aList, sList) {
+      const svg = document.getElementById('trendSvg');
+      const W = 600, H = 275, padL = 54, padR = 32, padT = 40, padB = 40;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const isCmp = (activeDashFilter === 'compare3');
+      const series = [];
+
+      if (isCmp) {
+        const vst = computeGroupStats(vList), ast = computeGroupStats(aList), sst = computeGroupStats(sList);
+        if (sst.count) series.push({ label: `🎯射擊(${sst.overallMean}ms)`, data: sst.roundMeans, overall: sst.overallMean, color: '#00f0ff', dy: -11 });
+        if (vst.count) series.push({ label: `👁️視覺(${vst.overallMean}ms)`, data: vst.roundMeans, overall: vst.overallMean, color: '#4ade80', dy: -11 });
+        if (ast.count) series.push({ label: `🎧聽覺(${ast.overallMean}ms)`, data: ast.roundMeans, overall: ast.overallMean, color: '#c084fc', dy: 16 });
+        document.getElementById('trendSubtitle').textContent = '藍＝射擊｜綠＝視覺｜紫＝聽覺';
+      } else {
+        const st = computeGroupStats(filtered);
+        const col = activeDashFilter === 'audio' ? '#c084fc' : (activeDashFilter === 'shooting' ? '#00f0ff' : '#4ade80');
+        if (st.count) series.push({ label: `全班各次平均 (${st.count}人)`, data: st.roundMeans, overall: st.overallMean, color: col, dy: -11 });
+        document.getElementById('trendSubtitle').textContent = st.count ? `黃虛線＝五次總平均 (${st.overallMean} ms)` : '尚無數據';
+      }
+
+      if (!series.length) {
+        svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#94a3b8" font-size="14">尚無數據可繪製全班趨勢折線圖</text>`;
+        return;
+      }
+
+      const vals = series.flatMap(s => s.data);
+      const minV = Math.max(0, Math.floor((Math.min(...vals) - 25) / 20) * 20);
+      const maxV = Math.ceil((Math.max(...vals) + 25) / 20) * 20;
+      const span = Math.max(40, maxV - minV);
+      const xOf = i => padL + (i * plotW) / 4;
+      const yOf = v => padT + plotH - ((v - minV) / span) * plotH;
+
+      let html = '';
+      for (let k = 0; k <= 4; k++) {
+        const val = minV + (span * k) / 4, y = yOf(val);
+        html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>`;
+        html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${Math.round(val)}</text>`;
+      }
+      for (let i = 0; i < 5; i++) {
+        html += `<text x="${xOf(i)}" y="${H - 12}" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="bold">第 ${i + 1} 次</text>`;
+      }
+
+      if (!isCmp && series.length === 1) {
+        const ov = series[0].overall, oy = yOf(ov);
+        html += `<line x1="${padL}" y1="${oy}" x2="${W - padR}" y2="${oy}" stroke="#facc15" stroke-width="1.8" stroke-dasharray="6,4"/>`;
+        html += `<text x="${W - padR}" y="${oy - 6}" text-anchor="end" fill="#facc15" font-size="11" font-weight="bold">總平均 ${ov} ms</text>`;
+      }
+
+      series.forEach((s, idx) => {
+        const pts = s.data.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+        html += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        s.data.forEach((v, i) => {
+          const cx = xOf(i), cy = yOf(v);
+          html += `<circle cx="${cx}" cy="${cy}" r="5.2" fill="#0f172a" stroke="${s.color}" stroke-width="3"/>`;
+          html += `<text x="${cx}" y="${cy + s.dy}" text-anchor="middle" fill="${s.color}" font-size="11" font-weight="bold">${v}</text>`;
+        });
+        const lx = padL + idx * 178;
+        html += `<circle cx="${lx + 5}" cy="16" r="4.5" fill="${s.color}"/>`;
+        html += `<text x="${lx + 14}" y="20" fill="#e2e8f0" font-size="11" font-weight="bold">${s.label}</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function renderHistogramSvg(list) {
+      const svg = document.getElementById('histSvg');
+      const W = 440, H = 275, padL = 34, padR = 14, padT = 32, padB = 46;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      if (!list.length) {
+        svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#94a3b8" font-size="14">尚無數據可繪製直方圖</text>`;
+        return;
+      }
+      const bins = [
+        { label:'<180', min:0, max:180, count:0 },
+        { label:'180-230', min:180, max:230, count:0 },
+        { label:'230-280', min:230, max:280, count:0 },
+        { label:'280-340', min:280, max:340, count:0 },
+        { label:'340-410', min:340, max:410, count:0 },
+        { label:'410+', min:410, max:99999, count:0 }
+      ];
+      list.forEach(r => { const b = bins.find(x => Number(r.avg) >= x.min && Number(r.avg) < x.max); if (b) b.count++; });
+      const maxC = Math.max(...bins.map(b => b.count), 1);
+      const colW = plotW / bins.length, barW = Math.min(42, colW - 12);
+      const fill = activeDashFilter === 'audio' ? '#a855f7' : (activeDashFilter === 'shooting' ? '#00f0ff' : '#4ade80');
+      let html = `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.35)" stroke-width="1.2"/>`;
+      bins.forEach((b, i) => {
+        const h = (b.count / maxC) * plotH, x = padL + i * colW + (colW - barW) / 2, y = padT + plotH - h;
+        if (b.count > 0) {
+          html += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" fill="${fill}" opacity="0.88"/>`;
+          html += `<text x="${x + barW/2}" y="${y - 6}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="bold">${b.count}人</text>`;
+        }
+        html += `<text x="${x + barW/2}" y="${H - 18}" text-anchor="middle" fill="#cbd5e1" font-size="10">${b.label}</text>`;
+      });
+      html += `<text x="${W/2}" y="${H - 3}" text-anchor="middle" fill="#94a3b8" font-size="10">五次平均反應時間區間 (ms)</text>`;
+      svg.innerHTML = html;
+    }
+
+    function loadDemoData() {
+      const names = [
+        '陳品睿','林宥廷','黃語彤','張子軒','李品妍','王冠宇','吳思妤','劉承翰','蔡宜臻','楊柏翰',
+        '許芷晴','鄭宇辰','謝心語','郭秉宸','曾詠晴','洪楷翔','邱沛珊','周彥廷','徐子晴','孫浩宇',
+        '胡羽彤','朱昱安','高若寧','羅丞佑','梁予晴','宋晨希','唐子恩','范芯瑀'
+      ];
+      const demo = [];
+      // 12 visual + 8 audio + 8 shooting = 28 records demonstrating all 3 lines!
+      names.forEach((name, idx) => {
+        const seat = `${String(idx + 1).padStart(2, '0')}號`;
+        const mode = idx < 12 ? 'visual' : (idx < 20 ? 'audio' : 'shooting');
+        const modeLabel = mode === 'visual' ? '視覺變色' : (mode === 'audio' ? '聽覺聲音' : '射擊標靶');
+        const base = mode === 'audio' ? (185 + (idx % 4) * 9) : (mode === 'visual' ? (232 + (idx % 6) * 10) : (352 + (idx % 5) * 16));
+        const step = (idx === 10 || idx === 25) ? 12 : -10;
+        const times = [0,1,2,3,4].map(k => Math.max(125, Math.round(base + k * step + Math.sin(idx * 2.9 + k * 2.1) * 14)));
+        const avg = Number((times.reduce((a,b) => a + b, 0) / 5).toFixed(1));
+        const sd = Number(Math.sqrt(times.reduce((acc,v) => acc + Math.pow(v - avg, 2), 0) / 5).toFixed(1));
+        const avgRing = mode === 'shooting' ? Number((7.8 + (idx % 4) * 0.5).toFixed(1)) : null;
+        demo.push({ seat, name, mode, modeLabel, times, avg, sd, diff51: times[4] - times[0], avgRing });
+      });
+      classRecords = demo;
+      dashUpdatedText.textContent = '🧪 示範數據：28 人（視覺 12 + 聽覺 8 + 神槍手 8）';
+      renderDashboard();
+    }
+
+    function openDashboard() { dashboardModal.classList.add('open'); gasApiUrl ? fetchClassStats() : renderDashboard(); }
+    function closeDashboard() {
+      dashboardModal.classList.remove('open');
+      if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; autoRefreshOn = false; toggleAutoRefreshBtn.textContent = '🔄 自動更新：關'; }
+    }
+
+    openDashBtn.addEventListener('click', () => { openDashBtn.blur(); openDashboard(); });
+    viewClassFromSumBtn.addEventListener('click', () => { viewClassFromSumBtn.blur(); openDashboard(); });
+    closeDashBtn.addEventListener('click', closeDashboard);
+    dashboardModal.addEventListener('click', e => { if (e.target === dashboardModal) closeDashboard(); });
+
+    saveApiBtn.addEventListener('click', () => {
+      gasApiUrl = apiUrlInput.value.trim();
+      localStorage.setItem(STORAGE_KEY_API, gasApiUrl);
+      updateApiUI();
+      if (gasApiUrl) fetchClassStats();
+      else dashUpdatedText.textContent = '已清除雲端網址';
+    });
+
+    copyStudentUrlBtn.addEventListener('click', () => {
+      const link = studentShareUrl.textContent;
+      if (!link) return;
+      navigator.clipboard.writeText(link).then(() => {
+        const orig = copyStudentUrlBtn.textContent;
+        copyStudentUrlBtn.textContent = '✅ 已複製學生專屬連結！';
+        setTimeout(() => { copyStudentUrlBtn.textContent = orig; }, 1800);
+      });
+    });
+
+    refreshDashBtn.addEventListener('click', () => { refreshDashBtn.blur(); fetchClassStats(); });
+    demoDataBtn.addEventListener('click', () => { demoDataBtn.blur(); loadDemoData(); });
+    toggleAutoRefreshBtn.addEventListener('click', () => {
+      toggleAutoRefreshBtn.blur();
+      autoRefreshOn = !autoRefreshOn;
+      if (autoRefreshOn) {
+        toggleAutoRefreshBtn.textContent = '🔄 自動更新：每10秒';
+        fetchClassStats();
+        autoRefreshTimer = setInterval(fetchClassStats, 10000);
+      } else {
+        toggleAutoRefreshBtn.textContent = '🔄 自動更新：關';
+        clearInterval(autoRefreshTimer); autoRefreshTimer = null;
+      }
+    });
+
+    dashFilterPills.forEach(btn => {
+      btn.addEventListener('click', () => {
+        dashFilterPills.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        activeDashFilter = btn.dataset.filter;
+        renderDashboard();
+      });
+    });
+
+    initCloudSettings();
+    resetAll();
+  </script>
+</body>
+</html>
