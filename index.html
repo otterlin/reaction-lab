@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>神經反應時間四合一實驗室｜實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊</title>
+  <title>神經反應時間五合一實驗室｜實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊 × 神經路徑排序遊戲</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -253,6 +253,275 @@
       background: linear-gradient(135deg, #f59e0b, #d97706);
       color: #1c1002;
       box-shadow: 0 2px 12px rgba(245, 158, 11, 0.5);
+    }
+
+    .mode-btn.active-pathway {
+      background: linear-gradient(135deg, #f472b6, #ec4899);
+      color: #2b0518;
+      box-shadow: 0 2px 12px rgba(244, 114, 182, 0.55);
+    }
+
+    #arena.state-pathway-lab {
+      background: radial-gradient(circle at 50% 15%, #31102a 0%, #0b1120 72%);
+      cursor: default;
+    }
+
+    .pathway-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(244, 114, 182, 0.45);
+      border-radius: 18px;
+      padding: 20px 24px;
+      width: min(96%, 860px);
+      max-height: 86vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      text-align: left;
+      z-index: 18;
+    }
+
+    .pathway-card.hidden { display: none; }
+
+    .pw-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pw-top-row h2 { font-size: 1.32rem; color: #fbcfe8; margin: 0; }
+
+    .pw-stage-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pw-stage-pill {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .pw-stage-pill:hover { border-color: rgba(244, 114, 182, 0.6); color: #fff; }
+    .pw-stage-pill.current { background: rgba(236, 72, 153, 0.2); border-color: #f472b6; color: #ffffff; box-shadow: 0 0 12px rgba(244, 114, 182, 0.3); }
+    .pw-stage-pill.ok { border-color: rgba(74, 222, 128, 0.65); background: rgba(34, 197, 94, 0.12); color: #bbf7d0; }
+    .pw-stage-pill.wrong { border-color: rgba(255, 59, 92, 0.65); background: rgba(239, 68, 68, 0.12); color: #fecaca; }
+
+    .pw-mission-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(244, 114, 182, 0.32);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .pw-mission-title { font-size: 1.04rem; font-weight: 800; color: #ffffff; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pw-mission-desc { font-size: 0.86rem; color: #cbd5e1; line-height: 1.5; }
+    .pw-trap-tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fde047;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .pw-section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #f9a8d4;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pw-slots-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: rgba(10, 15, 28, 0.72);
+      border: 1px dashed rgba(244, 114, 182, 0.45);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+      min-height: 86px;
+    }
+
+    .pw-slot {
+      position: relative;
+      flex: 1 1 112px;
+      min-width: 108px;
+      min-height: 64px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px dashed rgba(148, 163, 184, 0.4);
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 3px;
+      transition: all 0.18s ease;
+    }
+
+    .pw-slot.drag-over { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); transform: scale(1.03); }
+    .pw-slot.filled { border-style: solid; border-color: #f472b6; background: rgba(236, 72, 153, 0.14); cursor: pointer; }
+    .pw-slot.slot-correct { border-color: #4ade80 !important; background: rgba(34, 197, 94, 0.2) !important; box-shadow: 0 0 12px rgba(74, 222, 128, 0.35); }
+    .pw-slot.slot-wrong { border-color: #ff3b5c !important; background: rgba(239, 68, 68, 0.22) !important; box-shadow: 0 0 12px rgba(255, 59, 92, 0.35); }
+
+    .pw-slot-num {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+    }
+
+    .pw-slot-text { font-size: 0.84rem; font-weight: 800; color: #ffffff; line-height: 1.25; }
+    .pw-slot-sub { font-size: 0.7rem; color: #cbd5e1; }
+    .pw-slot-mark { position: absolute; top: 3px; right: 5px; font-size: 0.76rem; font-weight: 800; }
+
+    .pw-slot-arrows {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .pw-mini-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #e2e8f0;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 0.68rem;
+      cursor: pointer;
+    }
+
+    .pw-mini-btn:hover { border-color: #f472b6; color: #fff; }
+    .pw-arrow { color: #f472b6; font-weight: 900; font-size: 1rem; flex: 0 0 auto; }
+
+    .pw-bank-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      min-height: 56px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+    }
+
+    .pw-chip {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: grab;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .pw-chip:hover { transform: translateY(-2px); border-color: #f472b6; box-shadow: 0 4px 14px rgba(244, 114, 182, 0.35); }
+    .pw-chip small { font-size: 0.7rem; font-weight: 500; color: #94a3b8; }
+
+    .pw-feedback {
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+    .pw-feedback.hidden { display: none; }
+    .pw-feedback.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(74, 222, 128, 0.55); color: #dcfce7; }
+    .pw-feedback.err { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(255, 59, 92, 0.55); color: #fee2e2; }
+
+    .pw-summary-panel {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(244, 114, 182, 0.4);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 8px;
+      text-align: center;
+    }
+    .pw-summary-panel.hidden { display: none; }
+
+    .pw-result-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+      text-align: left;
+    }
+    .pw-result-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.82rem;
+    }
+    .pw-result-item.ok { border-color: rgba(74, 222, 128, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .pw-result-item.err { border-color: rgba(255, 59, 92, 0.55); background: rgba(239, 68, 68, 0.1); }
+
+    .pw-live-strip {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #e0f2fe;
+    }
+
+    .filter-pill.pathway-pill {
+      border-color: rgba(244, 114, 182, 0.55);
+      color: #fbcfe8;
+    }
+    .filter-pill.pathway-pill.active {
+      background: linear-gradient(135deg, #f472b6, #ec4899);
+      color: #2b0518;
+      border-color: #f472b6;
+    }
+
+    .dash-section.hidden { display: none; }
+
+    .badge-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(34, 197, 94, 0.18); color: #4ade80; font-weight: 800; font-size: 0.78rem; }
+    .badge-err { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(239, 68, 68, 0.18); color: #ff7b93; font-weight: 800; font-size: 0.78rem; }
+
+    @media (max-width: 720px) {
+      .pw-stage-tabs { grid-template-columns: repeat(2, 1fr); }
+      .pw-result-list { grid-template-columns: 1fr; }
     }
 
     #arena.state-ruler-lab {
@@ -963,8 +1232,8 @@
     <div class="brand">
       <div class="brand-badge">⚡</div>
       <div>
-        <h1>神經反應時間四合一實驗室</h1>
-        <p>實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊（5 次平均）</p>
+        <h1>神經反應時間五合一實驗室</h1>
+        <p>實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊 × 神經路徑排序遊戲</p>
       </div>
     </div>
 
@@ -997,6 +1266,7 @@
       <button class="mode-btn active-visual" id="modeVisualBtn" role="tab">👁️ 視覺變色測定</button>
       <button class="mode-btn" id="modeAudioBtn" role="tab">🎧 聽覺聲音測定</button>
       <button class="mode-btn" id="modeShootingBtn" role="tab">🎯 神槍手射擊測定</button>
+      <button class="mode-btn" id="modePathwayBtn" role="tab">🧠 神經路徑排序遊戲</button>
     </div>
 
     <div class="student-bar" title="填寫座號與姓名，三種模式皆可直接上傳至全班 Google 試算表">
@@ -1104,6 +1374,90 @@
         </div>
       </div>
 
+      <!-- Neural Pathway Ordering Game Card -->
+      <div class="pathway-card hidden" id="pathwayCard">
+        <div class="pw-top-row">
+          <div>
+            <h2>🧠 神經傳導路徑排序大挑戰（4 關測驗）</h2>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+              點擊或拖曳下方神經元件卡片，依<strong>刺激 → 受器 → 傳導 → 中樞 → 動器</strong>順序排入空格！
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <span id="pwTimerPill" style="font-size:0.8rem; font-weight:700; color:#fbcfe8; background:rgba(244,114,182,0.14); border:1px solid rgba(244,114,182,0.4); border-radius:999px; padding:4px 10px;">⏱️ 0 秒</span>
+            <button class="btn-small" id="pwOpenResultsBtn" type="button" style="border-color:#f472b6; color:#fbcfe8;">📊 查看全班測驗正確率</button>
+          </div>
+        </div>
+
+        <!-- 4 Stage Progress Tabs -->
+        <div class="pw-stage-tabs" id="pwStageTabs"></div>
+
+        <!-- Active Stage Play Panel -->
+        <div id="pwPlayPanel">
+          <div class="pw-mission-box">
+            <div class="pw-mission-title" id="pwMissionTitle"></div>
+            <div class="pw-mission-desc" id="pwMissionDesc"></div>
+            <div id="pwTrapHolder"></div>
+          </div>
+
+          <div class="pw-section-label">
+            <span>📌 你的神經傳導順序（點擊已放卡片可收回，或用 ◀ ▶ 微調順序）</span>
+            <span id="pwFilledCount" style="color:#94a3b8;">已放入 0 / 6 步</span>
+          </div>
+          <div class="pw-slots-wrap" id="pwSlots"></div>
+
+          <div class="pw-section-label">
+            <span>🃏 神經元件牌庫（點擊即可依序填入下一個空格，也支援拖曳）</span>
+          </div>
+          <div class="pw-bank-wrap" id="pwBank"></div>
+
+          <div class="pw-feedback hidden" id="pwFeedbackBox"></div>
+
+          <div class="btn-row">
+            <button class="btn-primary" id="pwCheckBtn" type="button" style="background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518;">✅ 送出本關排序檢查</button>
+            <button class="btn-small" id="pwClearBtn" type="button">🧹 清空本關重排</button>
+            <button class="btn-small hidden" id="pwNextBtn" type="button" style="border-color:#4ade80; color:#4ade80;">➡️ 進入下一關</button>
+            <button class="btn-small hidden" id="pwFinishBtn" type="button" style="border-color:#facc15; color:#facc15;">🏆 查看 4 關總成績單</button>
+          </div>
+        </div>
+
+        <!-- Final 4-Stage Summary & Upload Panel -->
+        <div class="pw-summary-panel hidden" id="pwSummaryPanel">
+          <h3 style="font-size:1.25rem; color:#fbcfe8; margin-bottom:4px;">🏆 神經傳導路徑測驗成績單</h3>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;" id="pwSumSubtitle">系統依據各關「首次提交」紀錄評定正確性，協助老師即時診斷觀念！</p>
+
+          <div class="stats-grid" style="margin-bottom:10px;">
+            <div class="stat-item"><div class="s-lbl">🎯 首次作答正確率</div><div class="s-val" id="pwSumAcc" style="color:#4ade80;">--%</div></div>
+            <div class="stat-item"><div class="s-lbl">✅ 一次全對關卡</div><div class="s-val" id="pwSumCorrect" style="color:#38bdf8;">0 / 4</div></div>
+            <div class="stat-item"><div class="s-lbl">⏱️ 總作答時間</div><div class="s-val" id="pwSumTime" style="color:#facc15;">0 秒</div></div>
+            <div class="stat-item"><div class="s-lbl">🏅 診斷等級</div><div class="s-val" id="pwSumRank" style="color:#f472b6; font-size:0.96rem;">評定中</div></div>
+          </div>
+
+          <div class="pw-result-list" id="pwSumList"></div>
+
+          <div class="upload-box">
+            <div class="upload-row">
+              <input type="text" id="pwSeatInput" class="upload-input" style="width:76px;" placeholder="座號" maxlength="10" />
+              <input type="text" id="pwNameInput" class="upload-input" style="flex:1; min-width:120px;" placeholder="請輸入姓名送出測驗結果" maxlength="16" />
+              <button class="btn-upload" id="uploadPathwayBtn" type="button">☁️ 送出測驗結果至全班看板</button>
+            </div>
+            <div class="upload-msg" id="pwUploadMsg">💡 送出後將即時顯示於全班測驗正確性看板（已連線試算表會同步雲端，離線亦會留存本機看板）。</div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-primary" id="pwViewClassAfterBtn" type="button">📊 開啟全班測驗正確性看板</button>
+            <button class="btn-small" id="pwReplayBtn" type="button">🔄 重新挑戰 4 關</button>
+            <button class="btn-small" id="pwBackReviewBtn" type="button">🔍 回頭檢視各關解答</button>
+          </div>
+        </div>
+
+        <!-- Live Quick Correctness Status Strip -->
+        <div class="pw-live-strip">
+          <span id="pwLiveStripText">📊 本班測驗紀錄：目前 0 人提交（完成後或點右側按鈕可隨時檢視全班答對率與迷思統計）</span>
+          <button class="btn-small" id="pwQuickDashBtn" type="button" style="border-color:#38bdf8; color:#7dd3fc;">👁️ 檢視學生測驗正確性</button>
+        </div>
+      </div>
+
       <!-- Shooting Intro Card -->
       <div class="shoot-start-card hidden" id="shootStartCard">
         <h2>🎯 神槍手射擊反應測定</h2>
@@ -1169,12 +1523,12 @@
   <div class="modal-backdrop" id="dashboardModal" role="dialog" aria-modal="true">
     <div class="dash-modal">
       <div class="dash-header">
-        <h2>📊 全班神經反應時間即時看板（實體接尺 × 視覺 × 聽覺 × 神槍手四合一）</h2>
+        <h2>📊 全班神經反應時間 × 神經路徑測驗即時看板（五合一）</h2>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <span id="dashUpdatedText" style="font-size:0.78rem; color:var(--text-muted);">尚未連線雲端</span>
           <button class="btn-small" id="toggleAutoRefreshBtn">🔄 自動更新：關</button>
           <button class="btn-small" id="refreshDashBtn">⟳ 立即更新</button>
-          <button class="btn-small" id="demoDataBtn">🧪 預覽四模式 28 人示範</button>
+          <button class="btn-small" id="demoDataBtn">🧪 預覽 28 人示範數據</button>
           <button class="btn-small" id="closeDashBtn" style="border-color:#ff3b5c; color:#ff7b93;">✕ 關閉</button>
         </div>
       </div>
@@ -1205,11 +1559,13 @@
             <button class="filter-pill" data-filter="visual">👁️ 視覺變色</button>
             <button class="filter-pill" data-filter="audio">🎧 聽覺聲音</button>
             <button class="filter-pill" data-filter="shooting">🎯 神槍手射擊</button>
-            <button class="filter-pill" data-filter="all">全部數據</button>
+            <button class="filter-pill" data-filter="all">全部反應數據</button>
+            <button class="filter-pill pathway-pill" data-filter="pathway" id="dashPathwayTabBtn">🧠 神經路徑測驗正確性 (0)</button>
           </div>
-          <span style="font-size:0.78rem; color:var(--text-muted);">一次比較「實體接尺 vs 視覺變色 vs 聽覺聲音 vs 神槍手射擊」全班趨勢</span>
+          <span style="font-size:0.78rem; color:var(--text-muted);" id="dashTabHint">可切換檢視四模式反應時間趨勢，或檢視「神經路徑排序測驗」全班正確率與迷思診斷</span>
         </div>
 
+        <div id="dashReactionSection" class="dash-section">
         <div class="kpi-grid">
           <div class="kpi-card"><div class="k-lbl">👥 上傳總人次</div><div class="k-val" id="kpiCount">0 人次</div></div>
           <div class="kpi-card"><div class="k-lbl">⏱️ 篩選組五次總平均</div><div class="k-val" id="kpiAvg" style="color:var(--accent-green);">-- ms</div></div>
@@ -1217,7 +1573,7 @@
           <div class="kpi-card"><div class="k-lbl">🎯 神槍手平均準度</div><div class="k-val" id="kpiRing" style="color:var(--accent-amber);">-- 環</div></div>
         </div>
 
-        <div class="charts-grid">
+        <div class="charts-grid" style="margin-top:14px;">
           <div class="viz-card">
             <h3>
               <span>📈 全班第 1 ～ 5 次趨勢平均折線圖</span>
@@ -1235,7 +1591,7 @@
           </div>
         </div>
 
-        <div class="records-wrap">
+        <div class="records-wrap" style="margin-top:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <strong style="font-size:0.92rem;">📋 全班五次測定明細（最新上傳在前）</strong>
             <span style="font-size:0.76rem; color:var(--text-muted);" id="recordsCountNote">共 0 筆紀錄</span>
@@ -1249,9 +1605,61 @@
               </tr>
             </thead>
             <tbody id="recordsTbody">
-              <tr><td colspan="11" style="color:var(--text-muted); padding:20px;">尚無雲端數據，可貼上 Apps Script 網址或點上方「🧪 預覽三模式 28 人示範」。</td></tr>
+              <tr><td colspan="11" style="color:var(--text-muted); padding:20px;">尚無雲端數據，可貼上 Apps Script 網址或點上方「🧪 預覽 28 人示範數據」。</td></tr>
             </tbody>
           </table>
+        </div>
+        </div>
+
+        <!-- Neural Pathway Quiz Correctness Analytics Section -->
+        <div id="dashPathwaySection" class="dash-section hidden">
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="k-lbl">👥 測驗作答人數</div><div class="k-val" id="pwKpiCount" style="color:#f472b6;">0 人</div></div>
+            <div class="kpi-card"><div class="k-lbl">🎯 全班平均正確率</div><div class="k-val" id="pwKpiAcc" style="color:var(--accent-green);">--%</div></div>
+            <div class="kpi-card"><div class="k-lbl">🏆 4 題全對人數</div><div class="k-val" id="pwKpiFull" style="color:var(--accent-blue);">0 人</div></div>
+            <div class="kpi-card"><div class="k-lbl">⚠️ 最需釐清關卡</div><div class="k-val" id="pwKpiWeak" style="color:var(--accent-amber); font-size:1.06rem;">尚無資料</div></div>
+          </div>
+
+          <div class="charts-grid" style="margin-top:14px;">
+            <div class="viz-card">
+              <h3>
+                <span>📊 四大關卡全班首次答對率 (%)</span>
+                <span style="font-size:0.74rem; color:var(--text-muted);">綠 ≥80%｜黃 60~79%｜紅 &lt;60%</span>
+              </h3>
+              <svg id="pwStageChartSvg" class="viz-svg" viewBox="0 0 600 250"></svg>
+            </div>
+
+            <div class="viz-card">
+              <h3>
+                <span>📈 全班答對題數分佈 (0/4 ～ 4/4)</span>
+                <span style="font-size:0.74rem; color:var(--text-muted);">學習達成度檢視</span>
+              </h3>
+              <svg id="pwScoreDistSvg" class="viz-svg" viewBox="0 0 440 250"></svg>
+            </div>
+          </div>
+
+          <div class="records-wrap" style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong style="font-size:0.92rem; color:#fbcfe8;">📋 學生神經路徑測驗正確性明細表（首次提交判定）</strong>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span style="font-size:0.76rem; color:var(--text-muted);" id="pwRecordsCountNote">共 0 筆紀錄</span>
+                <button class="btn-small" id="pwExportCsvBtn" type="button">📥 匯出 CSV 成績單</button>
+                <button class="btn-small" id="pwClearLocalBtn" type="button">🧹 清空本機紀錄</button>
+              </div>
+            </div>
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>座號</th><th>姓名</th>
+                  <th>Q1 視覺接尺</th><th>Q2 聽覺聲音</th><th>Q3 神槍手小腦</th><th>Q4 縮手反射</th>
+                  <th>答對題數</th><th>正確率</th><th>耗時</th><th>錯誤迷思診斷</th>
+                </tr>
+              </thead>
+              <tbody id="pwRecordsTbody">
+                <tr><td colspan="10" style="color:var(--text-muted); padding:20px;">尚無測驗紀錄，學生完成「🧠 神經路徑排序遊戲」並送出，或點擊上方「🧪 預覽 28 人示範數據」即可檢視！</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -1313,8 +1721,12 @@
     const modeVisualBtn = document.getElementById('modeVisualBtn');
     const modeAudioBtn = document.getElementById('modeAudioBtn');
     const modeShootingBtn = document.getElementById('modeShootingBtn');
+    const modePathwayBtn = document.getElementById('modePathwayBtn');
     const modeTip = document.getElementById('modeTip');
     const rulerCard = document.getElementById('rulerCard');
+    const pathwayCard = document.getElementById('pathwayCard');
+    const pwSeatInput = document.getElementById('pwSeatInput');
+    const pwNameInput = document.getElementById('pwNameInput');
     const rulerSeatInput = document.getElementById('rulerSeatInput');
     const rulerNameInput = document.getElementById('rulerNameInput');
     const uploadRulerBtn = document.getElementById('uploadRulerBtn');
@@ -1479,8 +1891,14 @@
       modeVisualBtn.className = 'mode-btn' + (mode === 'visual' ? ' active-visual' : '');
       modeAudioBtn.className = 'mode-btn' + (mode === 'audio' ? ' active-audio' : '');
       modeShootingBtn.className = 'mode-btn' + (mode === 'shooting' ? ' active-shooting' : '');
+      modePathwayBtn.className = 'mode-btn' + (mode === 'pathway' ? ' active-pathway' : '');
 
-      if (mode === 'ruler') {
+      if (mode === 'pathway') {
+        modeTip.textContent = '神經路徑排序遊戲：完成 4 關路徑挑戰，即時檢查逐格對錯並彙整全班正確率！';
+        soundBtn.disabled = false; soundBtn.style.opacity = '1';
+        soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
+        clickerPill.style.display = 'none';
+      } else if (mode === 'ruler') {
         modeTip.textContent = '實體接尺：輸入 5 次滑落距離(cm)，依自由落體公式自動換算 ms 並上傳全班看板';
         soundBtn.disabled = false; soundBtn.style.opacity = '1';
         soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
@@ -1515,9 +1933,21 @@
 
       summaryCard.classList.add('hidden');
       rulerCard.classList.add('hidden');
+      pathwayCard.classList.add('hidden');
       target.classList.remove('active');
 
-      if (currentMode === 'ruler') {
+      if (currentMode === 'pathway') {
+        arena.className = 'state-pathway-lab';
+        zoneContent.style.display = 'none';
+        shootStartCard.classList.add('hidden');
+        shootStatusPill.classList.remove('visible');
+        pathwayCard.classList.remove('hidden');
+        pwNameInput.value = topNameInput.value;
+        pwSeatInput.value = topSeatInput.value;
+        if (!pwInitialized) initPathwayGame(false);
+        else renderPathwayUI();
+        return;
+      } else if (currentMode === 'ruler') {
         arena.className = 'state-ruler-lab';
         zoneContent.style.display = 'none';
         shootStartCard.classList.add('hidden');
@@ -1729,8 +2159,8 @@
 
     // Arena Pointer Down
     arena.addEventListener('pointerdown', (e) => {
-      if (currentMode === 'ruler') return;
-      if (e.target.closest('.summary-card') || e.target.closest('.shoot-start-card') || e.target.closest('.ruler-card') || e.target.closest('#testSoundBtn')) return;
+      if (currentMode === 'ruler' || currentMode === 'pathway') return;
+      if (e.target.closest('.summary-card') || e.target.closest('.shoot-start-card') || e.target.closest('.ruler-card') || e.target.closest('.pathway-card') || e.target.closest('#testSoundBtn')) return;
 
       if (currentMode === 'shooting') {
         const arenaRect = arena.getBoundingClientRect();
@@ -2030,6 +2460,7 @@
     modeVisualBtn.addEventListener('click', () => { modeVisualBtn.blur(); setMode('visual'); });
     modeAudioBtn.addEventListener('click', () => { modeAudioBtn.blur(); setMode('audio'); });
     modeShootingBtn.addEventListener('click', () => { modeShootingBtn.blur(); setMode('shooting'); });
+    modePathwayBtn.addEventListener('click', () => { modePathwayBtn.blur(); setMode('pathway'); });
     shootStartBtn.addEventListener('click', (e) => { e.stopPropagation(); startWaitingRound(); });
 
     testSoundBtn.addEventListener('pointerdown', e => e.stopPropagation());
@@ -2089,7 +2520,7 @@
         resetAll();
         return;
       }
-      if (currentMode === 'shooting' || currentMode === 'ruler') return; // Shooting needs aiming, ruler uses number inputs
+      if (currentMode === 'shooting' || currentMode === 'ruler' || currentMode === 'pathway') return; // Shooting needs aiming, ruler/pathway use interactive cards
 
       if (CLICKER_TRIGGER_KEYS.has(e.code) || CLICKER_TRIGGER_KEYS.has(e.key)) {
         e.preventDefault();
@@ -2137,10 +2568,12 @@
     let gasApiUrl = '';
     let uploadedCurrentSession = false;
     let lastSessionAvgRing = null;
-    let activeDashFilter = 'compare4'; // 'compare4' | 'ruler' | 'visual' | 'audio' | 'shooting' | 'all'
+    let activeDashFilter = 'compare4'; // 'compare4' | 'ruler' | 'visual' | 'audio' | 'shooting' | 'all' | 'pathway'
     let classRecords = [];
+    let pathwayCloudRecords = [];
     let autoRefreshTimer = null;
     let autoRefreshOn = false;
+    const STORAGE_KEY_PW_LOCAL = 'reaction_pathway_local_records_v1';
 
     function initCloudSettings() {
       const params = new URLSearchParams(window.location.search);
@@ -2153,8 +2586,8 @@
       }
       const savedName = localStorage.getItem(STORAGE_KEY_NAME) || '';
       const savedSeat = localStorage.getItem(STORAGE_KEY_SEAT) || '';
-      topNameInput.value = savedName; sumNameInput.value = savedName; rulerNameInput.value = savedName;
-      topSeatInput.value = savedSeat; sumSeatInput.value = savedSeat; rulerSeatInput.value = savedSeat;
+      topNameInput.value = savedName; sumNameInput.value = savedName; rulerNameInput.value = savedName; pwNameInput.value = savedName;
+      topSeatInput.value = savedSeat; sumSeatInput.value = savedSeat; rulerSeatInput.value = savedSeat; pwSeatInput.value = savedSeat;
       updateApiUI();
     }
 
@@ -2174,20 +2607,22 @@
     }
 
     function syncAllName(val) {
-      topNameInput.value = val; sumNameInput.value = val; rulerNameInput.value = val;
+      topNameInput.value = val; sumNameInput.value = val; rulerNameInput.value = val; pwNameInput.value = val;
       localStorage.setItem(STORAGE_KEY_NAME, val.trim());
     }
     function syncAllSeat(val) {
-      topSeatInput.value = val; sumSeatInput.value = val; rulerSeatInput.value = val;
+      topSeatInput.value = val; sumSeatInput.value = val; rulerSeatInput.value = val; pwSeatInput.value = val;
       localStorage.setItem(STORAGE_KEY_SEAT, val.trim());
     }
 
     topNameInput.addEventListener('input', () => syncAllName(topNameInput.value));
     sumNameInput.addEventListener('input', () => syncAllName(sumNameInput.value));
     rulerNameInput.addEventListener('input', () => syncAllName(rulerNameInput.value));
+    pwNameInput.addEventListener('input', () => syncAllName(pwNameInput.value));
     topSeatInput.addEventListener('input', () => syncAllSeat(topSeatInput.value));
     sumSeatInput.addEventListener('input', () => syncAllSeat(sumSeatInput.value));
     rulerSeatInput.addEventListener('input', () => syncAllSeat(rulerSeatInput.value));
+    pwSeatInput.addEventListener('input', () => syncAllSeat(pwSeatInput.value));
 
     async function uploadToGoogleSheet() {
       if (reactionTimes.length < TOTAL_ROUNDS) return;
@@ -2238,19 +2673,32 @@
 
     async function fetchClassStats() {
       if (!gasApiUrl) {
-        dashUpdatedText.textContent = '尚未填入 Apps Script 網址（可點「🧪 預覽三模式 28 人示範」）';
+        dashUpdatedText.textContent = '尚未填入 Apps Script 網址（已顯示本機紀錄，或點「🧪 預覽 28 人示範數據」）';
         renderDashboard();
         return;
       }
       dashUpdatedText.textContent = '⏳ 正在同步 Google 試算表...';
       try {
         const sep = gasApiUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${gasApiUrl}${sep}mode=all&_t=${Date.now()}`, { redirect: 'follow' });
-        const data = await res.json();
+        const ts = Date.now();
+        const [rRes, pRes] = await Promise.all([
+          fetch(`${gasApiUrl}${sep}mode=all&_t=${ts}`, { redirect: 'follow' }),
+          fetch(`${gasApiUrl}${sep}type=pathway&_t=${ts}`, { redirect: 'follow' }).catch(() => null)
+        ]);
+        const data = await rRes.json();
         if (!data.ok) throw new Error(data.error || '讀取失敗');
         classRecords = Array.isArray(data.records) ? data.records : [];
+        if (pRes) {
+          try {
+            const pData = await pRes.json();
+            if (pData && pData.ok && Array.isArray(pData.records)) {
+              pathwayCloudRecords = pData.records;
+            }
+          } catch (_) {}
+        }
         dashUpdatedText.textContent = `✅ 雲端已同步 (${data.updatedAt || new Date().toLocaleTimeString()})`;
         renderDashboard();
+        updatePathwayLiveStrip();
       } catch (err) {
         dashUpdatedText.textContent = `❌ 讀取失敗：${err.message}`;
       }
@@ -2281,6 +2729,21 @@
     }
 
     function renderDashboard() {
+      const dashReactionSection = document.getElementById('dashReactionSection');
+      const dashPathwaySection = document.getElementById('dashPathwaySection');
+      const pwList = getCombinedPathwayRecords();
+      const tabBtn = document.getElementById('dashPathwayTabBtn');
+      if (tabBtn) tabBtn.textContent = `🧠 神經路徑測驗正確性 (${pwList.length})`;
+
+      if (activeDashFilter === 'pathway') {
+        dashReactionSection.classList.add('hidden');
+        dashPathwaySection.classList.remove('hidden');
+        renderPathwayDashboard(pwList);
+        return;
+      }
+      dashReactionSection.classList.remove('hidden');
+      dashPathwaySection.classList.add('hidden');
+
       const rList = classRecords.filter(r => r.mode === 'ruler');
       const vList = classRecords.filter(r => r.mode === 'visual');
       const aList = classRecords.filter(r => r.mode === 'audio');
@@ -2452,11 +2915,46 @@
         demo.push({ seat, name, mode, modeLabel, times, avg, sd, diff51: times[4] - times[0], avgRing, avgCm, extra: avgRing ? `${avgRing}環` : (avgCm ? `${avgCm}cm` : '-') });
       });
       classRecords = demo;
-      dashUpdatedText.textContent = '🧪 示範數據：28 人（接尺 7 + 視覺 7 + 聽覺 7 + 神槍手 7）';
+      // Also generate 28 realistic Neural Pathway Quiz demo records!
+      const pwDemo = names.map((name, idx) => {
+        const seat = `${String(idx + 1).padStart(2, '0')}號`;
+        const q1 = idx % 7 !== 0;                     // ~86% correct
+        const q2 = idx % 9 !== 1;                     // ~89% correct
+        const q3 = idx % 4 !== 2;                     // ~75% correct (cerebellum placement)
+        const q4 = idx % 3 !== 0;                     // ~67% correct (classic reflex trap: putting 大腦!)
+        const results = [q1, q2, q3, q4];
+        const correctCount = results.filter(Boolean).length;
+        const accuracy = Math.round((correctCount / 4) * 100);
+        const errs = [];
+        if (!q1) errs.push('Q1把脊髓排在大腦前');
+        if (!q2) errs.push('Q2感覺/運動神經元顛倒');
+        if (!q3) errs.push('Q3小腦與脊髓順序顛倒');
+        if (!q4) errs.push('Q4反射題誤放入「大腦」');
+        return {
+          timestamp: '示範資料',
+          seat, name,
+          score: accuracy,
+          correctCount,
+          accuracy,
+          results,
+          durationSec: 36 + (idx * 7) % 48,
+          misconception: errs.length ? errs.join('；') : '✨ 觀念完全正確'
+        };
+      });
+      pathwayCloudRecords = pwDemo;
+      dashUpdatedText.textContent = '🧪 示範數據：28 人（四模式反應時間 ＋ 神經路徑 4 關測驗正確性）';
+      updatePathwayLiveStrip();
       renderDashboard();
     }
 
-    function openDashboard() { dashboardModal.classList.add('open'); gasApiUrl ? fetchClassStats() : renderDashboard(); }
+    function openDashboard(targetFilter = null) {
+      if (targetFilter) {
+        activeDashFilter = targetFilter;
+        dashFilterPills.forEach(p => p.classList.toggle('active', p.dataset.filter === targetFilter));
+      }
+      dashboardModal.classList.add('open');
+      gasApiUrl ? fetchClassStats() : renderDashboard();
+    }
     function closeDashboard() {
       dashboardModal.classList.remove('open');
       if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; autoRefreshOn = false; toggleAutoRefreshBtn.textContent = '🔄 自動更新：關'; }
@@ -2509,8 +3007,679 @@
       });
     });
 
+    // ================= NEURAL PATHWAY ORDERING GAME & CORRECTNESS ANALYTICS =================
+    const PW_STAGES = [
+      {
+        id: 'Q1',
+        shortName: 'Q1 視覺接尺',
+        title: '關卡 1 / 4｜👁️ 接尺實驗與視覺變色（意識反應）',
+        desc: '眼睛看見直尺掉落（或螢幕由紅轉綠），立刻伸手接住直尺或按下按鍵！請排出正確的 6 步神經傳導路徑。',
+        trapNote: '',
+        answer: ['eye', 'optic', 'brain', 'spinal', 'motor', 'hand'],
+        cards: [
+          { id: 'eye', label: '👁️ 眼', sub: '受器（視網膜）' },
+          { id: 'optic', label: '📡 感覺神經元', sub: '視神經（腦神經）' },
+          { id: 'brain', label: '🧠 大腦', sub: '視覺區 → 運動區' },
+          { id: 'spinal', label: '🦴 脊髓', sub: '向下傳遞命令' },
+          { id: 'motor', label: '🔌 運動神經元', sub: '脊神經' },
+          { id: 'hand', label: '✋ 手部肌肉', sub: '動器（接尺/按鍵）' }
+        ],
+        explain: '視覺屬於頭部感官，訊息經「視神經（腦神經）」直接進入「大腦」，大腦判斷後再把命令往下經「脊髓 → 運動神經元」傳到手部肌肉！'
+      },
+      {
+        id: 'Q2',
+        shortName: 'Q2 聽覺聲音',
+        title: '關卡 2 / 4｜🎧 聽覺聲音按鍵反應（意識反應）',
+        desc: '閉上眼睛聆聽，一聽到「嗶！」聲立刻用手按下按鍵！請排出正確的 6 步神經傳導路徑。',
+        trapNote: '',
+        answer: ['ear', 'auditory', 'brain', 'spinal', 'motor', 'hand'],
+        cards: [
+          { id: 'ear', label: '👂 耳', sub: '受器（耳蝸）' },
+          { id: 'auditory', label: '📡 感覺神經元', sub: '聽神經（腦神經）' },
+          { id: 'brain', label: '🧠 大腦', sub: '聽覺區 → 運動區' },
+          { id: 'spinal', label: '🦴 脊髓', sub: '向下傳遞命令' },
+          { id: 'motor', label: '🔌 運動神經元', sub: '脊神經' },
+          { id: 'hand', label: '✋ 手部肌肉', sub: '動器（按鍵）' }
+        ],
+        explain: '聽覺與視覺最大的差別在於「受器（耳）」與「聽神經」，之後同樣由大腦下達命令，經過脊髓與運動神經元控制手部動作！'
+      },
+      {
+        id: 'Q3',
+        shortName: 'Q3 神槍手小腦',
+        title: '關卡 3 / 4｜🎯 神槍手瞄準紅心射擊（含小腦協調）',
+        desc: '標靶在隨機位置彈出，除了大腦定位下令外，還需要「小腦」協調手眼精準移動瞄準紅心！請排出 7 步路徑。',
+        trapNote: '💡 提示：大腦決定動作後，由小腦協助精準協調，再向下經脊髓傳到手部！',
+        answer: ['eye', 'optic', 'brain', 'cerebellum', 'spinal', 'motor', 'hand'],
+        cards: [
+          { id: 'eye', label: '👁️ 眼', sub: '受器（鎖定標靶）' },
+          { id: 'optic', label: '📡 感覺神經元', sub: '視神經' },
+          { id: 'brain', label: '🧠 大腦', sub: '空間定位並下令' },
+          { id: 'cerebellum', label: '🎯 小腦', sub: '協調手眼精準瞄準' },
+          { id: 'spinal', label: '🦴 脊髓', sub: '向下傳遞命令' },
+          { id: 'motor', label: '🔌 運動神經元', sub: '脊神經' },
+          { id: 'hand', label: '✋ 手部肌肉', sub: '動器（移動點擊）' }
+        ],
+        explain: '神槍手射擊比單純按鍵多耗時約 80～140 ms，正是因為多了「大腦空間定位」與「小腦精細協調肌肉」的處理步驟！'
+      },
+      {
+        id: 'Q4',
+        shortName: 'Q4 縮手反射',
+        title: '關卡 4 / 4｜🔥 陷阱比較題：手摸滾燙水壺立刻縮手（反射）',
+        desc: '不小心碰到滾燙的熱水壺，手在還沒感覺到痛之前就「立刻縮回」！請排出縮手反射的 5 步路徑。',
+        trapNote: '⚠️ 陷阱注意：牌庫共有 6 張牌，但縮手反射只需放入 5 張（有 1 張干擾卡不需放入！）。',
+        answer: ['skin', 'sensory_s', 'spinal', 'motor', 'arm'],
+        cards: [
+          { id: 'skin', label: '🖐️ 皮膚受器', sub: '感測高溫刺激' },
+          { id: 'sensory_s', label: '📡 感覺神經元', sub: '脊神經' },
+          { id: 'spinal', label: '🦴 脊髓', sub: '反射中樞（直接下令）' },
+          { id: 'motor', label: '🔌 運動神經元', sub: '脊神經' },
+          { id: 'arm', label: '💪 手臂肌肉', sub: '動器（立刻縮手）' },
+          { id: 'brain', label: '🧠 大腦', sub: '思考判斷（干擾卡？）' }
+        ],
+        explain: '🔥 關鍵比較：接尺與變色測驗都需要「大腦」判斷，屬於【意識反應】；而手碰熱物立刻縮回是由【脊髓】直接主導的【反射動作】，不需經過大腦思考，因此速度極快！'
+      }
+    ];
+
+    let pwInitialized = false;
+    let pwStageIdx = 0;
+    let pwShuffledBanks = [];
+    let pwPlaced = [];           // per stage: array of card ids (length = stage.answer.length, null for empty)
+    let pwChecked = [];          // per stage: boolean whether current arrangement has been checked
+    let pwFirstResult = [];      // per stage: null | true | false (recorded on FIRST check!)
+    let pwFirstErrorMsg = [];    // per stage: string describing first-attempt misconception
+    let pwStartTime = 0;
+    let pwTimerInterval = null;
+    let pwElapsedSec = 0;
+    let pwUploadedThisRun = false;
+    let pwDragData = null;
+
+    const pwStageTabsEl = document.getElementById('pwStageTabs');
+    const pwPlayPanel = document.getElementById('pwPlayPanel');
+    const pwSummaryPanel = document.getElementById('pwSummaryPanel');
+    const pwMissionTitle = document.getElementById('pwMissionTitle');
+    const pwMissionDesc = document.getElementById('pwMissionDesc');
+    const pwTrapHolder = document.getElementById('pwTrapHolder');
+    const pwFilledCount = document.getElementById('pwFilledCount');
+    const pwSlotsEl = document.getElementById('pwSlots');
+    const pwBankEl = document.getElementById('pwBank');
+    const pwFeedbackBox = document.getElementById('pwFeedbackBox');
+    const pwCheckBtn = document.getElementById('pwCheckBtn');
+    const pwClearBtn = document.getElementById('pwClearBtn');
+    const pwNextBtn = document.getElementById('pwNextBtn');
+    const pwFinishBtn = document.getElementById('pwFinishBtn');
+    const pwTimerPill = document.getElementById('pwTimerPill');
+    const uploadPathwayBtn = document.getElementById('uploadPathwayBtn');
+    const pwUploadMsg = document.getElementById('pwUploadMsg');
+
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function initPathwayGame(resetTimer = true) {
+      pwInitialized = true;
+      pwStageIdx = 0;
+      pwShuffledBanks = PW_STAGES.map(st => shuffleArray(st.cards));
+      pwPlaced = PW_STAGES.map(st => new Array(st.answer.length).fill(null));
+      pwChecked = PW_STAGES.map(() => false);
+      pwFirstResult = PW_STAGES.map(() => null);
+      pwFirstErrorMsg = PW_STAGES.map(() => '');
+      pwUploadedThisRun = false;
+      pwPlayPanel.classList.remove('hidden');
+      pwSummaryPanel.classList.add('hidden');
+      if (resetTimer || !pwStartTime) {
+        pwStartTime = Date.now();
+        pwElapsedSec = 0;
+      }
+      if (pwTimerInterval) clearInterval(pwTimerInterval);
+      pwTimerInterval = setInterval(() => {
+        if (currentMode === 'pathway' && !pwSummaryPanel.classList.contains('hidden')) return;
+        pwElapsedSec = Math.floor((Date.now() - pwStartTime) / 1000);
+        pwTimerPill.textContent = `⏱️ ${pwElapsedSec} 秒`;
+      }, 1000);
+      renderPathwayUI();
+      updatePathwayLiveStrip();
+    }
+
+    function diagnosePathwayError(stageIdx, placedIds) {
+      const st = PW_STAGES[stageIdx];
+      const idxOf = id => placedIds.indexOf(id);
+      if (stageIdx === 3 && placedIds.includes('brain')) {
+        return 'Q4反射題誤放入「大腦」';
+      }
+      if ((stageIdx === 0 || stageIdx === 1 || stageIdx === 2) && idxOf('spinal') >= 0 && idxOf('brain') >= 0 && idxOf('spinal') < idxOf('brain')) {
+        return `${st.id}把脊髓排在大腦前`;
+      }
+      if (stageIdx === 2 && idxOf('cerebellum') >= 0 && idxOf('spinal') >= 0 && idxOf('cerebellum') > idxOf('spinal')) {
+        return 'Q3小腦排在脊髓之後';
+      }
+      if (stageIdx === 2 && idxOf('cerebellum') >= 0 && idxOf('brain') >= 0 && idxOf('cerebellum') < idxOf('brain')) {
+        return 'Q3小腦排在大腦之前';
+      }
+      const sensoryKey = stageIdx === 0 || stageIdx === 2 ? 'optic' : (stageIdx === 1 ? 'auditory' : 'sensory_s');
+      if (idxOf('motor') >= 0 && idxOf(sensoryKey) >= 0 && idxOf('motor') < idxOf(sensoryKey)) {
+        return `${st.id}感覺/運動神經元顛倒`;
+      }
+      if (placedIds[0] !== st.answer[0]) return `${st.id}起始受器排錯`;
+      if (placedIds[placedIds.length - 1] !== st.answer[st.answer.length - 1]) return `${st.id}終點動器排錯`;
+      return `${st.id}中間傳導順序有誤`;
+    }
+
+    function renderPathwayUI() {
+      const st = PW_STAGES[pwStageIdx];
+      const placed = pwPlaced[pwStageIdx];
+      const checked = pwChecked[pwStageIdx];
+      const cardMap = Object.fromEntries(st.cards.map(c => [c.id, c]));
+
+      // Stage tabs
+      pwStageTabsEl.innerHTML = PW_STAGES.map((s, i) => {
+        const fr = pwFirstResult[i];
+        let cls = 'pw-stage-pill';
+        if (i === pwStageIdx && pwSummaryPanel.classList.contains('hidden')) cls += ' current';
+        else if (fr === true) cls += ' ok';
+        else if (fr === false) cls += ' wrong';
+        const icon = fr === true ? '✅' : (fr === false ? '❌' : (i === pwStageIdx ? '🔵' : '⚪'));
+        return `<button type="button" class="${cls}" data-st="${i}"><span>${s.shortName}</span><span>${icon}</span></button>`;
+      }).join('');
+      pwStageTabsEl.querySelectorAll('.pw-stage-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pwStageIdx = Number(btn.dataset.st);
+          pwPlayPanel.classList.remove('hidden');
+          pwSummaryPanel.classList.add('hidden');
+          renderPathwayUI();
+        });
+      });
+
+      pwMissionTitle.textContent = st.title;
+      pwMissionDesc.textContent = st.desc;
+      pwTrapHolder.innerHTML = st.trapNote ? `<span class="pw-trap-tag">${st.trapNote}</span>` : '';
+
+      const filledCnt = placed.filter(Boolean).length;
+      pwFilledCount.textContent = `已放入 ${filledCnt} / ${st.answer.length} 步`;
+
+      // Render slots
+      let slotsHtml = '';
+      placed.forEach((cid, idx) => {
+        if (idx > 0) slotsHtml += `<span class="pw-arrow">➔</span>`;
+        const isCorrectSlot = checked && cid === st.answer[idx];
+        const isWrongSlot = checked && cid !== st.answer[idx];
+        let cls = 'pw-slot';
+        if (cid) cls += ' filled';
+        if (isCorrectSlot) cls += ' slot-correct';
+        else if (isWrongSlot) cls += ' slot-wrong';
+
+        if (cid && cardMap[cid]) {
+          const c = cardMap[cid];
+          const mark = checked ? (isCorrectSlot ? '<span class="pw-slot-mark">✅</span>' : '<span class="pw-slot-mark">❌</span>') : '';
+          slotsHtml += `
+            <div class="${cls}" data-slot="${idx}" draggable="true">
+              ${mark}
+              <span class="pw-slot-num">步驟 ${idx + 1}</span>
+              <span class="pw-slot-text">${c.label}</span>
+              <span class="pw-slot-sub">${c.sub}</span>
+              <div class="pw-slot-arrows">
+                ${idx > 0 ? `<button type="button" class="pw-mini-btn" data-swap-left="${idx}" title="向左移動">◀</button>` : ''}
+                <button type="button" class="pw-mini-btn" data-remove="${idx}" title="移回牌庫">✕</button>
+                ${idx < placed.length - 1 ? `<button type="button" class="pw-mini-btn" data-swap-right="${idx}" title="向右移動">▶</button>` : ''}
+              </div>
+            </div>`;
+        } else {
+          slotsHtml += `
+            <div class="${cls}" data-slot="${idx}">
+              <span class="pw-slot-num">步驟 ${idx + 1}</span>
+              <span class="pw-slot-sub">點下方卡片放入</span>
+            </div>`;
+        }
+      });
+      pwSlotsEl.innerHTML = slotsHtml;
+
+      // Slot events
+      pwSlotsEl.querySelectorAll('.pw-slot').forEach(slotEl => {
+        const sIdx = Number(slotEl.dataset.slot);
+        slotEl.addEventListener('dragstart', () => {
+          if (!pwPlaced[pwStageIdx][sIdx]) return;
+          pwDragData = { from: 'slot', index: sIdx, id: pwPlaced[pwStageIdx][sIdx] };
+        });
+        slotEl.addEventListener('dragover', e => { e.preventDefault(); slotEl.classList.add('drag-over'); });
+        slotEl.addEventListener('dragleave', () => slotEl.classList.remove('drag-over'));
+        slotEl.addEventListener('drop', e => {
+          e.preventDefault();
+          slotEl.classList.remove('drag-over');
+          if (!pwDragData) return;
+          if (pwDragData.from === 'bank') {
+            pwPlaced[pwStageIdx][sIdx] = pwDragData.id;
+          } else if (pwDragData.from === 'slot') {
+            const oldVal = pwPlaced[pwStageIdx][sIdx];
+            pwPlaced[pwStageIdx][sIdx] = pwDragData.id;
+            pwPlaced[pwStageIdx][pwDragData.index] = oldVal;
+          }
+          pwDragData = null;
+          pwChecked[pwStageIdx] = false;
+          renderPathwayUI();
+        });
+      });
+
+      pwSlotsEl.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.remove);
+          pwPlaced[pwStageIdx][idx] = null;
+          pwChecked[pwStageIdx] = false;
+          renderPathwayUI();
+        });
+      });
+      pwSlotsEl.querySelectorAll('[data-swap-left]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.swapLeft);
+          [pwPlaced[pwStageIdx][idx - 1], pwPlaced[pwStageIdx][idx]] = [pwPlaced[pwStageIdx][idx], pwPlaced[pwStageIdx][idx - 1]];
+          pwChecked[pwStageIdx] = false;
+          renderPathwayUI();
+        });
+      });
+      pwSlotsEl.querySelectorAll('[data-swap-right]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.swapRight);
+          [pwPlaced[pwStageIdx][idx + 1], pwPlaced[pwStageIdx][idx]] = [pwPlaced[pwStageIdx][idx], pwPlaced[pwStageIdx][idx + 1]];
+          pwChecked[pwStageIdx] = false;
+          renderPathwayUI();
+        });
+      });
+
+      // Render bank (cards not yet placed)
+      const placedSet = new Set(placed.filter(Boolean));
+      const remaining = pwShuffledBanks[pwStageIdx].filter(c => !placedSet.has(c.id));
+      if (!remaining.length) {
+        pwBankEl.innerHTML = '<span style="font-size:0.82rem; color:var(--text-muted); margin:auto;">✨ 牌庫卡片已全部排入上方空格，請點下方「✅ 送出本關排序檢查」！</span>';
+      } else {
+        pwBankEl.innerHTML = remaining.map(c =>
+          `<button type="button" class="pw-chip" draggable="true" data-cid="${c.id}"><span>${c.label}</span><small>${c.sub}</small></button>`
+        ).join('');
+        pwBankEl.querySelectorAll('.pw-chip').forEach(chip => {
+          const cid = chip.dataset.cid;
+          chip.addEventListener('click', () => {
+            const emptyIdx = pwPlaced[pwStageIdx].indexOf(null);
+            if (emptyIdx === -1) return;
+            pwPlaced[pwStageIdx][emptyIdx] = cid;
+            pwChecked[pwStageIdx] = false;
+            playSound('ready_tick');
+            renderPathwayUI();
+          });
+          chip.addEventListener('dragstart', () => {
+            pwDragData = { from: 'bank', id: cid };
+          });
+        });
+      }
+
+      // Feedback box & navigation buttons
+      if (checked) {
+        const allRight = placed.every((id, idx) => id === st.answer[idx]);
+        const answerChain = st.answer.map(id => cardMap[id].label).join(' ➔ ');
+        pwFeedbackBox.classList.remove('hidden', 'ok', 'err');
+        if (allRight) {
+          pwFeedbackBox.classList.add('ok');
+          const firstNote = pwFirstResult[pwStageIdx] === true ? '（首次提交即全對 ✅）' : '（本次已訂正全對，測驗紀錄仍保留首次作答診斷）';
+          pwFeedbackBox.innerHTML = `<strong>🎉 太棒了！本關排序完全正確！</strong> ${firstNote}<br/>🧬 <strong>正確路徑</strong>：${answerChain}<br/>💡 <strong>觀念解析</strong>：${st.explain}`;
+        } else {
+          const wrongSteps = placed.map((id, i) => id !== st.answer[i] ? `步驟 ${i + 1}` : null).filter(Boolean).join('、');
+          const diag = diagnosePathwayError(pwStageIdx, placed);
+          pwFeedbackBox.classList.add('err');
+          pwFeedbackBox.innerHTML = `<strong>❌ ${wrongSteps} 位置有誤！</strong>（迷思診斷：<strong>${diag}</strong>）<br/>💡 <strong>提示</strong>：${st.explain}<br/>👉 你可點紅框卡片調整重試，或直接點「進入下一關」繼續挑戰！`;
+        }
+      } else {
+        pwFeedbackBox.classList.add('hidden');
+      }
+
+      const allAttempted = pwFirstResult.every(v => v !== null);
+      pwNextBtn.classList.toggle('hidden', !(checked && pwStageIdx < PW_STAGES.length - 1));
+      pwFinishBtn.classList.toggle('hidden', !(allAttempted || (checked && pwStageIdx === PW_STAGES.length - 1)));
+    }
+
+    pwCheckBtn.addEventListener('click', () => {
+      const st = PW_STAGES[pwStageIdx];
+      const placed = pwPlaced[pwStageIdx];
+      if (placed.some(v => v === null)) {
+        pwFeedbackBox.classList.remove('hidden', 'ok', 'err');
+        pwFeedbackBox.classList.add('err');
+        pwFeedbackBox.innerHTML = `⚠️ 請先將全部 <strong>${st.answer.length} 個空格</strong>都放入神經卡片再送出檢查！`;
+        playSound('foul');
+        return;
+      }
+      const isRight = placed.every((id, idx) => id === st.answer[idx]);
+      pwChecked[pwStageIdx] = true;
+      if (pwFirstResult[pwStageIdx] === null) {
+        pwFirstResult[pwStageIdx] = isRight;
+        pwFirstErrorMsg[pwStageIdx] = isRight ? '' : diagnosePathwayError(pwStageIdx, placed);
+      }
+      playSound(isRight ? 'hit' : 'foul');
+      renderPathwayUI();
+    });
+
+    pwClearBtn.addEventListener('click', () => {
+      pwPlaced[pwStageIdx] = new Array(PW_STAGES[pwStageIdx].answer.length).fill(null);
+      pwChecked[pwStageIdx] = false;
+      renderPathwayUI();
+    });
+
+    pwNextBtn.addEventListener('click', () => {
+      if (pwStageIdx < PW_STAGES.length - 1) {
+        pwStageIdx++;
+        renderPathwayUI();
+      }
+    });
+
+    function showPathwaySummary() {
+      // Any unattempted stages count as false
+      for (let i = 0; i < PW_STAGES.length; i++) {
+        if (pwFirstResult[i] === null) {
+          pwFirstResult[i] = false;
+          pwFirstErrorMsg[i] = `${PW_STAGES[i].id}未作答`;
+        }
+      }
+      pwElapsedSec = Math.max(1, Math.floor((Date.now() - pwStartTime) / 1000));
+      const correctCount = pwFirstResult.filter(Boolean).length;
+      const accuracy = Math.round((correctCount / PW_STAGES.length) * 100);
+      const rank = accuracy === 100 ? '⚡ 神經傳導大師' : (accuracy >= 75 ? '🦅 觀念精熟特務' : (accuracy >= 50 ? '🎯 進階挑戰中' : '📘 建議複習路徑'));
+
+      pwPlayPanel.classList.add('hidden');
+      pwSummaryPanel.classList.remove('hidden');
+      playSound('done');
+
+      document.getElementById('pwSumAcc').textContent = `${accuracy}%`;
+      document.getElementById('pwSumAcc').style.color = accuracy >= 75 ? '#4ade80' : (accuracy >= 50 ? '#facc15' : '#ff7b93');
+      document.getElementById('pwSumCorrect').textContent = `${correctCount} / 4 題`;
+      document.getElementById('pwSumTime').textContent = `${pwElapsedSec} 秒`;
+      document.getElementById('pwSumRank').textContent = rank;
+
+      document.getElementById('pwSumList').innerHTML = PW_STAGES.map((st, i) => {
+        const ok = pwFirstResult[i];
+        const cardMap = Object.fromEntries(st.cards.map(c => [c.id, c]));
+        const chain = st.answer.map(id => cardMap[id].label).join(' → ');
+        return `
+          <div class="pw-result-item ${ok ? 'ok' : 'err'}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong>${st.shortName}</strong>
+              <span class="${ok ? 'badge-ok' : 'badge-err'}">${ok ? '✅ 首次全對' : '❌ 首次答錯'}</span>
+            </div>
+            <div style="font-size:0.75rem; color:#cbd5e1; line-height:1.4;">${ok ? chain : `診斷：${pwFirstErrorMsg[i]}<br/>正解：${chain}`}</div>
+          </div>`;
+      }).join('');
+
+      pwNameInput.value = topNameInput.value;
+      pwSeatInput.value = topSeatInput.value;
+      uploadPathwayBtn.disabled = false;
+      uploadPathwayBtn.textContent = '☁️ 送出測驗結果至全班看板';
+      pwUploadMsg.style.color = '#bae6fd';
+      pwUploadMsg.textContent = gasApiUrl
+        ? '✅ 已連線 Google 試算表！確認姓名後點送出，立即匯入全班測驗正確性看板。'
+        : '💡 確認姓名後點送出，結果將立即儲存並顯示於本機「全班測驗正確性看板」！';
+      renderPathwayUI();
+    }
+
+    pwFinishBtn.addEventListener('click', showPathwaySummary);
+    document.getElementById('pwReplayBtn').addEventListener('click', () => initPathwayGame(true));
+    document.getElementById('pwBackReviewBtn').addEventListener('click', () => {
+      pwPlayPanel.classList.remove('hidden');
+      pwSummaryPanel.classList.add('hidden');
+      renderPathwayUI();
+    });
+    document.getElementById('pwOpenResultsBtn').addEventListener('click', () => openDashboard('pathway'));
+    document.getElementById('pwQuickDashBtn').addEventListener('click', () => openDashboard('pathway'));
+    document.getElementById('pwViewClassAfterBtn').addEventListener('click', () => openDashboard('pathway'));
+
+    function loadLocalPathwayRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PW_LOCAL);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+
+    function saveLocalPathwayRecord(rec) {
+      const list = loadLocalPathwayRecords();
+      list.unshift(rec);
+      if (list.length > 100) list.pop();
+      localStorage.setItem(STORAGE_KEY_PW_LOCAL, JSON.stringify(list));
+    }
+
+    function getCombinedPathwayRecords() {
+      if (pathwayCloudRecords.length > 0) return pathwayCloudRecords;
+      return loadLocalPathwayRecords();
+    }
+
+    function updatePathwayLiveStrip() {
+      const list = getCombinedPathwayRecords();
+      const el = document.getElementById('pwLiveStripText');
+      if (!el) return;
+      if (!list.length) {
+        el.textContent = '📊 本班測驗紀錄：目前 0 人提交（完成後送出，或點右側按鈕檢視全班答對率與迷思統計）';
+      } else {
+        const avgAcc = (list.reduce((a, r) => a + Number(r.accuracy || 0), 0) / list.length).toFixed(1);
+        const fullCnt = list.filter(r => Number(r.correctCount) === 4).length;
+        el.innerHTML = `📊 本班測驗即時狀態：已有 <strong>${list.length} 人</strong>提交｜平均正確率 <strong style="color:#4ade80;">${avgAcc}%</strong>｜滿分全對 <strong>${fullCnt} 人</strong>`;
+      }
+      const tabBtn = document.getElementById('dashPathwayTabBtn');
+      if (tabBtn) tabBtn.textContent = `🧠 神經路徑測驗正確性 (${list.length})`;
+    }
+
+    uploadPathwayBtn.addEventListener('click', async () => {
+      const name = pwNameInput.value.trim();
+      const seat = pwSeatInput.value.trim();
+      if (!name) {
+        pwUploadMsg.style.color = '#ff7b93';
+        pwUploadMsg.textContent = '⚠️ 請先輸入您的姓名再送出！';
+        pwNameInput.focus();
+        return;
+      }
+      if (pwUploadedThisRun) return;
+
+      const results = pwFirstResult.map(Boolean);
+      const correctCount = results.filter(Boolean).length;
+      const accuracy = Math.round((correctCount / 4) * 100);
+      const errs = pwFirstErrorMsg.filter(Boolean);
+      const misconception = errs.length ? errs.join('；') : '✨ 觀念完全正確';
+      const nowStr = new Date().toLocaleTimeString();
+
+      const localRec = {
+        timestamp: nowStr, seat, name, score: accuracy, correctCount, accuracy,
+        results, durationSec: pwElapsedSec, misconception
+      };
+
+      uploadPathwayBtn.disabled = true;
+      uploadPathwayBtn.textContent = '⏳ 送出中...';
+
+      if (gasApiUrl) {
+        try {
+          const res = await fetch(gasApiUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              type: 'pathway', seat, name, score: accuracy,
+              results, durationSec: pwElapsedSec, misconception
+            })
+          });
+          let ok = res.ok, errMsg = '';
+          try { const d = await res.json(); ok = !!d.ok; errMsg = d.error || ''; } catch (_) {}
+          if (!ok) throw new Error(errMsg || '回應異常');
+          saveLocalPathwayRecord(localRec);
+          pathwayCloudRecords.unshift(localRec);
+          pwUploadedThisRun = true;
+          uploadPathwayBtn.textContent = '✅ 已上傳至全班看板';
+          pwUploadMsg.style.color = '#4ade80';
+          pwUploadMsg.textContent = `🎉 ${name} 的神經路徑測驗（${correctCount}/4 題正確，${accuracy}%）已成功寫入 Google 試算表！`;
+          updatePathwayLiveStrip();
+          return;
+        } catch (err) {
+          saveLocalPathwayRecord(localRec);
+          pwUploadedThisRun = true;
+          uploadPathwayBtn.textContent = '✅ 已存入本機看板';
+          pwUploadMsg.style.color = '#facc15';
+          pwUploadMsg.textContent = `⚠️ 雲端連線異常（${err.message}），已先存於本機「全班測驗正確性看板」！`;
+          updatePathwayLiveStrip();
+          return;
+        }
+      } else {
+        saveLocalPathwayRecord(localRec);
+        pwUploadedThisRun = true;
+        uploadPathwayBtn.textContent = '✅ 已儲存至測驗看板';
+        pwUploadMsg.style.color = '#4ade80';
+        pwUploadMsg.textContent = `✅ ${name} 的測驗結果（${correctCount}/4 題正確，${accuracy}%）已即時寫入下方「全班測驗正確性看板」！`;
+        updatePathwayLiveStrip();
+      }
+    });
+
+    function renderPathwayDashboard(list) {
+      const cnt = list.length;
+      document.getElementById('pwKpiCount').textContent = `${cnt} 人`;
+      document.getElementById('pwRecordsCountNote').textContent = `共 ${cnt} 筆紀錄`;
+
+      if (!cnt) {
+        document.getElementById('pwKpiAcc').textContent = '--%';
+        document.getElementById('pwKpiFull').textContent = '0 人';
+        document.getElementById('pwKpiWeak').textContent = '尚無資料';
+        renderPathwayStageChart([0, 0, 0, 0], 0);
+        renderPathwayScoreDist([0, 0, 0, 0, 0], 0);
+        document.getElementById('pwRecordsTbody').innerHTML =
+          '<tr><td colspan="10" style="color:var(--text-muted); padding:20px;">尚無測驗紀錄，學生完成「🧠 神經路徑排序遊戲」並送出，或點擊上方「🧪 預覽 28 人示範數據」即可檢視！</td></tr>';
+        return;
+      }
+
+      const avgAcc = (list.reduce((a, r) => a + Number(r.accuracy || 0), 0) / cnt).toFixed(1);
+      const fullCnt = list.filter(r => Number(r.correctCount) === 4).length;
+      const qCorrect = [0, 0, 0, 0];
+      const dist = [0, 0, 0, 0, 0];
+      list.forEach(r => {
+        const arr = Array.isArray(r.results) ? r.results : [false, false, false, false];
+        let c = 0;
+        for (let i = 0; i < 4; i++) { if (arr[i]) { qCorrect[i]++; c++; } }
+        dist[Math.min(4, Math.max(0, c))]++;
+      });
+      const qRates = qCorrect.map(c => Number(((c / cnt) * 100).toFixed(1)));
+      let minIdx = 0;
+      for (let i = 1; i < 4; i++) { if (qRates[i] < qRates[minIdx]) minIdx = i; }
+
+      document.getElementById('pwKpiAcc').textContent = `${avgAcc}%`;
+      document.getElementById('pwKpiFull').textContent = `${fullCnt} 人 (${Math.round((fullCnt / cnt) * 100)}%)`;
+      document.getElementById('pwKpiWeak').textContent = qRates[minIdx] === 100
+        ? '✨ 全員皆全對'
+        : `${PW_STAGES[minIdx].shortName} (${qRates[minIdx]}%)`;
+
+      renderPathwayStageChart(qRates, cnt);
+      renderPathwayScoreDist(dist, cnt);
+
+      document.getElementById('pwRecordsTbody').innerHTML = list.map(r => {
+        const res = Array.isArray(r.results) ? r.results : [false, false, false, false];
+        const cell = ok => ok ? '<span class="badge-ok">✅ 正確</span>' : '<span class="badge-err">❌ 錯誤</span>';
+        const accColor = r.accuracy === 100 ? '#4ade80' : (r.accuracy >= 75 ? '#38bdf8' : (r.accuracy >= 50 ? '#facc15' : '#ff7b93'));
+        return `<tr>
+          <td>${escapeHtml(r.seat || '-')}</td>
+          <td class="name-col">${escapeHtml(r.name)}</td>
+          <td>${cell(res[0])}</td>
+          <td>${cell(res[1])}</td>
+          <td>${cell(res[2])}</td>
+          <td>${cell(res[3])}</td>
+          <td style="font-weight:800;">${r.correctCount} / 4</td>
+          <td style="font-weight:800; color:${accColor};">${r.accuracy}%</td>
+          <td>${r.durationSec || 0} 秒</td>
+          <td style="text-align:left; white-space:normal; min-width:160px; color:${r.correctCount === 4 ? '#86efac' : '#fca5a5'};">${escapeHtml(r.misconception || '-')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderPathwayStageChart(qRates, cnt) {
+      const svg = document.getElementById('pwStageChartSvg');
+      const W = 600, H = 250, padL = 48, padR = 24, padT = 30, padB = 46;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      if (!cnt) {
+        svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#94a3b8" font-size="14">尚無測驗紀錄可繪製各關答對率</text>`;
+        return;
+      }
+      let html = '';
+      for (let k = 0; k <= 4; k++) {
+        const val = k * 25;
+        const y = padT + plotH - (val / 100) * plotH;
+        html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>`;
+        html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${val}%</text>`;
+      }
+      const colW = plotW / 4, barW = 68;
+      qRates.forEach((rate, i) => {
+        const h = (rate / 100) * plotH;
+        const x = padL + i * colW + (colW - barW) / 2;
+        const y = padT + plotH - h;
+        const col = rate >= 80 ? '#4ade80' : (rate >= 60 ? '#facc15' : '#ff3b5c');
+        html += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, h)}" rx="8" fill="${col}" opacity="0.9"/>`;
+        html += `<text x="${x + barW/2}" y="${y - 8}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">${rate}%</text>`;
+        html += `<text x="${x + barW/2}" y="${H - 18}" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="bold">${PW_STAGES[i].shortName}</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function renderPathwayScoreDist(dist, cnt) {
+      const svg = document.getElementById('pwScoreDistSvg');
+      const W = 440, H = 250, padL = 34, padR = 16, padT = 30, padB = 46;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      if (!cnt) {
+        svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#94a3b8" font-size="14">尚無測驗紀錄</text>`;
+        return;
+      }
+      const maxC = Math.max(...dist, 1);
+      const colW = plotW / 5, barW = 46;
+      const colors = ['#ff3b5c', '#fb923c', '#facc15', '#38bdf8', '#4ade80'];
+      let html = `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.35)" stroke-width="1.2"/>`;
+      dist.forEach((v, i) => {
+        const h = (v / maxC) * plotH;
+        const x = padL + i * colW + (colW - barW) / 2;
+        const y = padT + plotH - h;
+        if (v > 0) {
+          html += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="${colors[i]}" opacity="0.9"/>`;
+          html += `<text x="${x + barW/2}" y="${y - 7}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">${v}人</text>`;
+        }
+        html += `<text x="${x + barW/2}" y="${H - 18}" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="bold">${i}/4題</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    document.getElementById('pwExportCsvBtn').addEventListener('click', () => {
+      const list = getCombinedPathwayRecords();
+      if (!list.length) return;
+      const header = ['座號', '姓名', 'Q1視覺接尺', 'Q2聽覺聲音', 'Q3神槍手小腦', 'Q4縮手反射', '答對題數', '正確率(%)', '耗時(秒)', '錯誤迷思診斷'];
+      const rows = list.map(r => {
+        const res = Array.isArray(r.results) ? r.results : [false, false, false, false];
+        return [
+          r.seat || '', r.name || '',
+          res[0] ? '正確' : '錯誤', res[1] ? '正確' : '錯誤', res[2] ? '正確' : '錯誤', res[3] ? '正確' : '錯誤',
+          `${r.correctCount}/4`, `${r.accuracy}%`, r.durationSec || 0, r.misconception || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `神經傳導路徑測驗正確性成績單_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    document.getElementById('pwClearLocalBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY_PW_LOCAL);
+      pathwayCloudRecords = [];
+      updatePathwayLiveStrip();
+      renderDashboard();
+    });
+
     initCloudSettings();
-    resetAll();
+    updatePathwayLiveStrip();
+    const initModeParam = new URLSearchParams(window.location.search).get('mode');
+    if (['ruler', 'visual', 'audio', 'shooting', 'pathway'].includes(initModeParam)) {
+      setMode(initModeParam);
+    } else {
+      resetAll();
+    }
   </script>
 </body>
 </html>
