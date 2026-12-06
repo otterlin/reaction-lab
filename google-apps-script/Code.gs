@@ -18,6 +18,7 @@
 const DATA_SHEET_NAME = '反應時間數據';
 const DASHBOARD_SHEET_NAME = '全班統計與圖表';
 const PATHWAY_SHEET_NAME = '神經路徑測驗';
+const NERVOUS_SHEET_NAME = '中樞周圍填圖測驗';
 const FEEDBACK_SHEET_NAME = '議課建議紀錄';
 
 const HEADERS = [
@@ -29,6 +30,12 @@ const HEADERS = [
 const PATHWAY_HEADERS = [
   '送出時間', '班級座號', '學生姓名', '總分(100)', '首次答對題數(4)', '正確率(%)',
   'Q1_視覺接尺', 'Q2_聽覺聲音', 'Q3_神槍手小腦', 'Q4_縮手反射', '耗時(秒)', '錯誤迷思與診斷紀錄'
+];
+
+const NERVOUS_HEADERS = [
+  '送出時間', '班級座號', '學生姓名', '總分(100)', '答對格數(8)', '錯題數',
+  '①大腦', '②小腦', '③腦幹', '④脊髓', '⑤腦神經', '⑥脊神經', '⑦中樞神經', '⑧周圍神經',
+  '耗時(秒)', '錯題與迷思摘要'
 ];
 
 const FEEDBACK_HEADERS = [
@@ -69,6 +76,19 @@ function getOrCreatePathwaySheet() {
     sheet.appendRow(PATHWAY_HEADERS);
     sheet.getRange(1, 1, 1, PATHWAY_HEADERS.length)
       .setBackground('#831843').setFontColor('#FFFFFF').setFontWeight('bold').setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function getOrCreateNervousSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(NERVOUS_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(NERVOUS_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(NERVOUS_HEADERS);
+    sheet.getRange(1, 1, 1, NERVOUS_HEADERS.length)
+      .setBackground('#065F46').setFontColor('#FFFFFF').setFontWeight('bold').setHorizontalAlignment('center');
     sheet.setFrozenRows(1);
   }
   return sheet;
@@ -144,6 +164,36 @@ function doPost(e) {
           timestamp, seat, name, score, correctCount, accuracy,
           results: results.slice(0, 4), durationSec, misconception
         }
+      });
+    }
+
+    // 分流二B：學生中樞神經及周圍神經填圖測驗（8格）提交
+    if (data.type === 'nervous_map') {
+      const name = String(data.name || '').trim();
+      if (!name) return jsonResponse({ ok: false, error: '請填寫學生姓名' });
+      const seat = String(data.seat || '').trim();
+      const results = Array.isArray(data.results) ? data.results.map(v => Boolean(v)) : new Array(8).fill(false);
+      while (results.length < 8) results.push(false);
+      const r8 = results.slice(0, 8);
+      const correctCount = r8.filter(Boolean).length;
+      const wrongCount = 8 - correctCount;
+      const score = Number(((correctCount / 8) * 100).toFixed(1));
+      const durationSec = Number(data.durationSec || 0);
+      const wrongSummary = String(data.wrongSummary || (wrongCount === 0 ? '✨ 全部答對' : '')).trim();
+
+      const nsSheet = getOrCreateNervousSheet();
+      nsSheet.appendRow([
+        timestamp, seat, name, score, correctCount, wrongCount,
+        r8[0] ? '✅正確' : '❌錯誤', r8[1] ? '✅正確' : '❌錯誤',
+        r8[2] ? '✅正確' : '❌錯誤', r8[3] ? '✅正確' : '❌錯誤',
+        r8[4] ? '✅正確' : '❌錯誤', r8[5] ? '✅正確' : '❌錯誤',
+        r8[6] ? '✅正確' : '❌錯誤', r8[7] ? '✅正確' : '❌錯誤',
+        durationSec, wrongSummary
+      ]);
+      return jsonResponse({
+        ok: true,
+        message: '中樞與周圍神經填圖測驗結果已成功寫入 Google 試算表！',
+        record: { timestamp, seat, name, score, correctCount, wrongCount, results: r8, durationSec, wrongSummary }
       });
     }
 
@@ -280,6 +330,55 @@ function doGet(e) {
       });
     }
 
+    // 分流二B：讀取全班中樞及周圍神經填圖測驗與各題錯題人數統計
+    if (reqType === 'nervous_map') {
+      const nsSheet = getOrCreateNervousSheet();
+      const lastRow = nsSheet.getLastRow();
+      const records = [];
+      const wrongCounts = [0, 0, 0, 0, 0, 0, 0, 0];
+      let scoreSum = 0, fullCount = 0;
+      if (lastRow >= 2) {
+        const vals = nsSheet.getRange(2, 1, lastRow - 1, NERVOUS_HEADERS.length).getValues();
+        for (let i = 0; i < vals.length; i++) {
+          const r = vals[i];
+          const name = String(r[2] || '').trim();
+          if (!name) continue;
+          const resArr = [];
+          for (let k = 0; k < 8; k++) {
+            const ok = String(r[6 + k]).indexOf('✅') >= 0 || String(r[6 + k]).indexOf('正確') >= 0;
+            resArr.push(ok);
+            if (!ok) wrongCounts[k]++;
+          }
+          const correctCount = resArr.filter(Boolean).length;
+          const wrongCount = 8 - correctCount;
+          const score = Number(((correctCount / 8) * 100).toFixed(1));
+          scoreSum += score;
+          if (correctCount === 8) fullCount++;
+          records.push({
+            timestamp: String(r[0]),
+            seat: String(r[1] || ''),
+            name: name,
+            score: score,
+            correctCount: correctCount,
+            wrongCount: wrongCount,
+            results: resArr,
+            durationSec: Number(r[14]) || 0,
+            wrongSummary: String(r[15] || (wrongCount === 0 ? '✨ 全部答對' : ''))
+          });
+        }
+      }
+      const cnt = records.length;
+      return jsonResponse({
+        ok: true,
+        updatedAt: Utilities.formatDate(new Date(), tz, 'HH:mm:ss'),
+        count: cnt,
+        avgScore: cnt > 0 ? Number((scoreSum / cnt).toFixed(1)) : 0,
+        fullCount: fullCount,
+        wrongCounts: wrongCounts,
+        records: records.slice().reverse()
+      });
+    }
+
     // 分流三：讀取全班四模式反應時間數據
     const modeFilter = (e && e.parameter && e.parameter.mode) ? String(e.parameter.mode) : 'all';
     const sheet = getOrCreateDataSheet();
@@ -367,6 +466,7 @@ function setupClassDashboard() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   getOrCreateDataSheet();
   getOrCreatePathwaySheet();
+  getOrCreateNervousSheet();
   getOrCreateFeedbackSheet();
 
   let dash = ss.getSheetByName(DASHBOARD_SHEET_NAME);
