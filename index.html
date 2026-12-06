@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>神經反應時間五合一實驗室｜實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊 × 神經路徑排序遊戲</title>
+  <title>神經反應時間六合一實驗室｜接尺 × 視覺 × 聽覺 × 射擊 × 路徑排序 × 中樞周圍填圖</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -259,6 +259,216 @@
       background: linear-gradient(135deg, #f472b6, #ec4899);
       color: #2b0518;
       box-shadow: 0 2px 12px rgba(244, 114, 182, 0.55);
+    }
+
+    .mode-btn.active-nervous {
+      background: linear-gradient(135deg, #2dd4bf, #0d9488);
+      color: #042f2e;
+      box-shadow: 0 2px 12px rgba(45, 212, 191, 0.55);
+    }
+
+    #arena.state-nervous-lab {
+      background: radial-gradient(circle at 50% 15%, #0e2f2e 0%, #0b1120 72%);
+      cursor: default;
+    }
+
+    .nervous-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      border-radius: 18px;
+      padding: 18px 22px;
+      width: min(97%, 960px);
+      max-height: 86vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78);
+      text-align: left;
+      z-index: 18;
+    }
+    .nervous-card.hidden { display: none; }
+
+    .ns-panels-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .ns-diagram-panel {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ns-panel-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #99f6e4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ns-svg-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 440 / 320;
+      background: radial-gradient(circle at 46% 48%, rgba(20, 44, 68, 0.75) 0%, rgba(10, 15, 28, 0.92) 78%);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .ns-svg-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ns-drop-slot {
+      position: absolute;
+      width: 34%;
+      min-height: 44px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.8px dashed rgba(45, 212, 191, 0.65);
+      border-radius: 9px;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .ns-drop-slot:hover { border-color: #38bdf8; background: rgba(30, 58, 138, 0.35); }
+    .ns-drop-slot.selected { border-style: solid; border-color: #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.55); transform: scale(1.03); }
+    .ns-drop-slot.drag-over { border-color: #38bdf8; background: rgba(56, 189, 248, 0.25); transform: scale(1.04); }
+    .ns-drop-slot.filled { border-style: solid; border-color: #2dd4bf; background: rgba(13, 148, 136, 0.25); }
+    .ns-drop-slot.slot-ok { border-color: #4ade80 !important; background: rgba(34, 197, 94, 0.25) !important; box-shadow: 0 0 12px rgba(74, 222, 128, 0.4); }
+    .ns-drop-slot.slot-err { border-color: #ff3b5c !important; background: rgba(239, 68, 68, 0.28) !important; box-shadow: 0 0 12px rgba(255, 59, 92, 0.45); }
+
+    .ns-slot-head {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #5eead4;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ns-slot-ans {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .ns-slot-fix {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #fde047;
+      margin-top: 2px;
+    }
+
+    .ns-class-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      border-radius: 10px;
+      padding: 7px 10px;
+      flex-wrap: wrap;
+    }
+
+    .ns-class-bar .ns-drop-slot {
+      position: static;
+      width: auto;
+      min-width: 138px;
+      min-height: 38px;
+      flex-shrink: 0;
+    }
+
+    .ns-bank-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(10, 15, 28, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ns-chip {
+      background: linear-gradient(135deg, rgba(19, 46, 56, 0.96), rgba(15, 23, 42, 0.98));
+      border: 1.5px solid rgba(45, 212, 191, 0.55);
+      color: #f0fdfa;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: grab;
+      transition: all 0.15s ease;
+    }
+
+    .ns-chip:hover { transform: translateY(-2px); border-color: #facc15; box-shadow: 0 4px 12px rgba(45, 212, 191, 0.35); }
+    .ns-chip.active-pick { border-color: #facc15; background: rgba(250, 204, 21, 0.22); color: #fef08a; box-shadow: 0 0 12px rgba(250, 204, 21, 0.45); }
+
+    .ns-guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .ns-guide-item {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .filter-pill.nervous-pill {
+      border-color: rgba(45, 212, 191, 0.55);
+      color: #99f6e4;
+    }
+    .filter-pill.nervous-pill.active {
+      background: linear-gradient(135deg, #2dd4bf, #0d9488);
+      color: #042f2e;
+      border-color: #2dd4bf;
+    }
+
+    .ns-wrong-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 245px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .ns-wrong-card {
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 4px solid #ff3b5c;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .ns-wrong-card.mild { border-left-color: #facc15; }
+    .ns-wrong-card.zero { border-left-color: #4ade80; }
+
+    @media (max-width: 820px) {
+      .ns-panels-grid, .ns-guide-grid { grid-template-columns: 1fr; }
     }
 
     #arena.state-pathway-lab {
@@ -1232,8 +1442,8 @@
     <div class="brand">
       <div class="brand-badge">⚡</div>
       <div>
-        <h1>神經反應時間五合一實驗室</h1>
-        <p>實體接尺 × 視覺變色 × 聽覺聲音 × 神槍手射擊 × 神經路徑排序遊戲</p>
+        <h1>神經反應時間六合一實驗室</h1>
+        <p>實體接尺 × 視覺 × 聽覺 × 神槍手 × 神經路徑排序 × 中樞周圍填圖</p>
       </div>
     </div>
 
@@ -1267,6 +1477,7 @@
       <button class="mode-btn" id="modeAudioBtn" role="tab">🎧 聽覺聲音測定</button>
       <button class="mode-btn" id="modeShootingBtn" role="tab">🎯 神槍手射擊測定</button>
       <button class="mode-btn" id="modePathwayBtn" role="tab">🧠 神經路徑排序遊戲</button>
+      <button class="mode-btn" id="modeNervousBtn" role="tab">🩻 中樞/周圍填圖測驗</button>
     </div>
 
     <div class="student-bar" title="填寫座號與姓名，三種模式皆可直接上傳至全班 Google 試算表">
@@ -1458,6 +1669,211 @@
         </div>
       </div>
 
+      <!-- Central & Peripheral Nervous System Labeling Quiz Card -->
+      <div class="nervous-card hidden" id="nervousCard">
+        <div class="pw-top-row">
+          <div>
+            <h2 style="color:#5eead4;">🩻 中樞神經及周圍神經填圖測驗（共 8 格）</h2>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+              <strong>點選</strong>下方名詞標籤再點圖上 <strong>①～⑧</strong> 空格（或直接<strong>拖曳</strong>放入），完成後送出即時批改並統計全班錯題人數！
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <span id="nsTimerPill" style="font-size:0.8rem; font-weight:700; color:#99f6e4; background:rgba(45,212,191,0.14); border:1px solid rgba(45,212,191,0.45); border-radius:999px; padding:4px 10px;">⏱️ 0 秒</span>
+            <span id="nsProgressPill" style="font-size:0.8rem; font-weight:700; color:#fde047; background:rgba(250,204,21,0.12); border:1px solid rgba(250,204,21,0.4); border-radius:999px; padding:4px 10px;">已填 0 / 8 格</span>
+            <button class="btn-small" id="nsOpenStatsTopBtn" type="button" style="border-color:#2dd4bf; color:#99f6e4;">📊 查看各題錯題人數統計</button>
+          </div>
+        </div>
+
+        <!-- Two Side-by-Side Interactive Anatomical Diagrams -->
+        <div class="ns-panels-grid">
+          <!-- LEFT PANEL: Brain Sagittal View (①②③) + CNS Classification (⑦) -->
+          <div class="ns-diagram-panel">
+            <div class="ns-panel-title">
+              <span>🔍 圖一：腦部矢狀切面圖（①～③）</span>
+              <span style="font-size:0.72rem; color:var(--text-muted);">點選空格或拖曳標籤填入</span>
+            </div>
+            <div class="ns-svg-stage">
+              <svg viewBox="0 0 440 320" aria-label="腦部矢狀切面解剖圖">
+                <defs>
+                  <linearGradient id="cerebrumGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f472b6" stop-opacity="0.92"/>
+                    <stop offset="100%" stop-color="#fb7185" stop-opacity="0.78"/>
+                  </linearGradient>
+                  <linearGradient id="cerebellumGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#a855f7" stop-opacity="0.92"/>
+                    <stop offset="100%" stop-color="#6366f1" stop-opacity="0.82"/>
+                  </linearGradient>
+                  <linearGradient id="stemGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.95"/>
+                    <stop offset="100%" stop-color="#0284c7" stop-opacity="0.88"/>
+                  </linearGradient>
+                </defs>
+                <!-- Subtle head profile outline -->
+                <path d="M 78,282 C 62,235 55,172 72,118 C 90,58 148,26 212,32 C 266,38 296,82 292,138 C 289,172 304,188 296,204 C 288,218 276,220 278,238 C 280,256 266,268 242,272 L 228,274 L 225,310" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="2.5" stroke-dasharray="5,4"/>
+
+                <!-- ① Cerebrum (大腦) -->
+                <path d="M 102,165 C 88,128 106,72 158,56 C 210,40 264,66 266,118 C 268,158 242,188 214,186 C 188,184 166,174 146,184 C 124,194 108,182 102,165 Z" fill="url(#cerebrumGrad)" stroke="#fbcfe8" stroke-width="2.2"/>
+                <!-- Cortical folds (gyri) -->
+                <path d="M 122,126 C 138,105 162,112 174,95 C 186,78 216,82 232,100" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M 134,156 C 154,136 184,146 206,130 C 222,118 242,126 248,144" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M 156,74 C 168,88 158,108 172,120" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.8" stroke-linecap="round"/>
+
+                <!-- ② Cerebellum (小腦) -->
+                <path d="M 106,198 C 102,180 132,174 156,184 C 174,192 178,218 164,234 C 146,252 110,242 106,198 Z" fill="url(#cerebellumGrad)" stroke="#e9d5ff" stroke-width="2"/>
+                <path d="M 114,200 C 130,196 146,198 160,204 M 114,214 C 130,210 148,212 162,218 M 120,228 C 134,225 148,226 158,230" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6" stroke-linecap="round"/>
+
+                <!-- ③ Brainstem (腦幹) -->
+                <path d="M 176,174 C 194,172 212,184 210,206 C 208,226 202,246 198,274 L 176,274 C 174,246 172,222 168,200 C 166,186 168,176 176,174 Z" fill="url(#stemGrad)" stroke="#99f6e4" stroke-width="2"/>
+                <!-- Upper spinal cord continuation -->
+                <path d="M 178,274 L 196,274 L 194,312 L 180,312 Z" fill="rgba(250,204,21,0.45)" stroke="#facc15" stroke-width="1.5" stroke-dasharray="3,2"/>
+                <text x="187" y="302" text-anchor="middle" fill="#fef08a" font-size="10" font-weight="bold">接脊髓</text>
+
+                <!-- Leader lines + dots -->
+                <!-- ① -->
+                <line x1="226" y1="102" x2="286" y2="72" stroke="#fbcfe8" stroke-width="2" stroke-dasharray="4,2"/>
+                <circle cx="226" cy="102" r="5" fill="#f472b6" stroke="#ffffff" stroke-width="2"/>
+                <!-- ② -->
+                <line x1="130" y1="222" x2="88" y2="256" stroke="#e9d5ff" stroke-width="2" stroke-dasharray="4,2"/>
+                <circle cx="130" cy="222" r="5" fill="#a855f7" stroke="#ffffff" stroke-width="2"/>
+                <!-- ③ -->
+                <line x1="194" y1="226" x2="286" y2="212" stroke="#99f6e4" stroke-width="2" stroke-dasharray="4,2"/>
+                <circle cx="194" cy="226" r="5" fill="#2dd4bf" stroke="#ffffff" stroke-width="2"/>
+              </svg>
+
+              <!-- Interactive Slots ① ② ③ -->
+              <div class="ns-drop-slot" data-ns-idx="0" style="left:63%; top:12%;"></div>
+              <div class="ns-drop-slot" data-ns-idx="1" style="left:3%; top:72%;"></div>
+              <div class="ns-drop-slot" data-ns-idx="2" style="left:63%; top:58%;"></div>
+            </div>
+
+            <!-- Classification Slot ⑦ -->
+            <div class="ns-class-bar">
+              <div style="font-size:0.78rem; color:#e2e8f0; line-height:1.35;">
+                <strong style="color:#5eead4;">系統分類 ⑦</strong><br/>
+                【腦（大腦、小腦、腦幹）＋ 脊髓】合稱為 ➔
+              </div>
+              <div class="ns-drop-slot" data-ns-idx="6"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL: Full Body CNS + PNS (④⑤⑥) + PNS Classification (⑧) -->
+          <div class="ns-diagram-panel">
+            <div class="ns-panel-title">
+              <span>🧍 圖二：人體中樞與周圍神經全圖（④～⑥）</span>
+              <span style="font-size:0.72rem; color:var(--text-muted);">注意中軸與分支對數</span>
+            </div>
+            <div class="ns-svg-stage">
+              <svg viewBox="0 0 440 320" aria-label="人體中樞與周圍神經全圖">
+                <!-- Human Silhouette -->
+                <circle cx="220" cy="60" r="30" fill="rgba(51,65,85,0.55)" stroke="rgba(148,163,184,0.45)" stroke-width="2"/>
+                <path d="M 207,88 L 207,104 L 164,116 C 148,121 138,136 132,162 L 114,228 L 128,233 L 152,166 L 166,154 L 170,224 L 168,308 L 194,308 L 204,238 L 236,238 L 246,308 L 272,308 L 270,224 L 274,154 L 288,166 L 312,233 L 326,228 L 308,162 C 302,136 292,121 276,116 L 233,104 L 233,88 Z" fill="rgba(51,65,85,0.48)" stroke="rgba(148,163,184,0.42)" stroke-width="2"/>
+
+                <!-- Brain glow inside head -->
+                <ellipse cx="220" cy="54" rx="18" ry="14" fill="#f472b6" opacity="0.88"/>
+                <!-- ⑤ Cranial Nerves (12 pairs branching from brain) -->
+                <g stroke="#2dd4bf" stroke-width="2" fill="none" stroke-linecap="round">
+                  <path d="M 206,58 C 194,56 188,62 184,66"/>
+                  <path d="M 208,65 C 196,68 190,74 186,78"/>
+                  <path d="M 234,58 C 246,56 252,62 256,66"/>
+                  <path d="M 232,65 C 244,68 250,74 254,78"/>
+                </g>
+
+                <!-- ④ Spinal Cord (central golden-amber column) -->
+                <rect x="215" y="74" width="10" height="156" rx="5" fill="#facc15" stroke="#fef08a" stroke-width="1.5"/>
+
+                <!-- ⑥ Spinal Nerves (31 pairs branching symmetrically to arms, torso, legs) -->
+                <g stroke="#38bdf8" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.92">
+                  <!-- Upper arms -->
+                  <path d="M 215,118 C 186,120 156,134 124,218"/>
+                  <path d="M 225,118 C 254,120 284,134 316,218"/>
+                  <!-- Thoracic branches -->
+                  <path d="M 215,142 C 196,144 182,152 174,162"/>
+                  <path d="M 225,142 C 244,144 258,152 266,162"/>
+                  <path d="M 215,164 C 196,166 182,174 174,184"/>
+                  <path d="M 225,164 C 244,166 258,174 266,184"/>
+                  <path d="M 215,186 C 196,188 182,196 175,206"/>
+                  <path d="M 225,186 C 244,188 258,196 265,206"/>
+                  <!-- Lower limbs -->
+                  <path d="M 216,212 C 198,224 186,256 180,302"/>
+                  <path d="M 224,212 C 242,224 254,256 260,302"/>
+                  <path d="M 218,226 C 204,244 196,272 190,302"/>
+                  <path d="M 222,226 C 236,244 244,272 250,302"/>
+                </g>
+
+                <!-- Leader lines + dots -->
+                <!-- ⑤ Cranial nerves -->
+                <line x1="250" y1="68" x2="288" y2="56" stroke="#5eead4" stroke-width="2" stroke-dasharray="4,2"/>
+                <circle cx="250" cy="68" r="5" fill="#2dd4bf" stroke="#ffffff" stroke-width="2"/>
+                <!-- ④ Spinal cord -->
+                <line x1="215" y1="164" x2="148" y2="164" stroke="#fef08a" stroke-width="2" stroke-dasharray="4,2"/>
+                <circle cx="215" cy="164" r="5" fill="#facc15" stroke="#ffffff" stroke-width="2"/>
+                <!-- ⑥ Spinal nerves -->
+                <line x1="264" y1="192" x2="288" y2="212" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="4,2"/>
+                <circle cx="264" cy="192" r="5" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+              </svg>
+
+              <!-- Interactive Slots ④ ⑤ ⑥ -->
+              <div class="ns-drop-slot" data-ns-idx="4" style="left:64%; top:8%;"></div>
+              <div class="ns-drop-slot" data-ns-idx="3" style="left:2%; top:42%;"></div>
+              <div class="ns-drop-slot" data-ns-idx="5" style="left:64%; top:60%;"></div>
+            </div>
+
+            <!-- Classification Slot ⑧ -->
+            <div class="ns-class-bar">
+              <div style="font-size:0.78rem; color:#e2e8f0; line-height:1.35;">
+                <strong style="color:#38bdf8;">系統分類 ⑧</strong><br/>
+                【腦神經(12對) ＋ 脊神經(31對)】合稱為 ➔
+              </div>
+              <div class="ns-drop-slot" data-ns-idx="7"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shuffled Word Bank -->
+        <div class="pw-section-label" style="color:#5eead4;">
+          <span>🏷️ 神經名詞標籤牌庫（點選標籤再點上方空格，或直接拖曳填入；點已填空格可收回）</span>
+          <span id="nsSelectedHint" style="color:#fde047;">💡 提示：點擊任一標籤即可填入選中的空格</span>
+        </div>
+        <div class="ns-bank-wrap" id="nsBank"></div>
+
+        <!-- Instant Grading & Diagnostic Feedback -->
+        <div class="pw-feedback hidden" id="nsFeedbackBox"></div>
+
+        <!-- Action Buttons -->
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn-primary" id="nsCheckBtn" type="button" style="background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e;">✅ 送出 8 格填圖批改</button>
+          <button class="btn-small" id="nsClearBtn" type="button">🧹 清空重填</button>
+          <button class="btn-small" id="nsToggleGuideBtn" type="button">📖 各部位功能速記表</button>
+        </div>
+
+        <!-- Upload Box (Appears after first check) -->
+        <div class="upload-box hidden" id="nsUploadBox">
+          <div class="upload-row">
+            <input type="text" id="nsSeatInput" class="upload-input" style="width:76px;" placeholder="座號" maxlength="10" />
+            <input type="text" id="nsNameInput" class="upload-input" style="flex:1; min-width:120px;" placeholder="請輸入姓名送出填圖成績" maxlength="16" />
+            <button class="btn-upload" id="uploadNervousBtn" type="button">☁️ 送出至全班錯題人數統計</button>
+          </div>
+          <div class="upload-msg" id="nsUploadMsg">💡 系統將記錄您「首次送出批改」的 8 格對錯狀態，即時彙整全班各題錯題人數！</div>
+        </div>
+
+        <!-- Collapsible Function Guide -->
+        <div class="ns-guide-grid hidden" id="nsGuideGrid">
+          <div class="ns-guide-item"><strong style="color:#f472b6;">① 大腦（中樞）</strong>：思考、記憶、語言、感覺與意識運動中樞。</div>
+          <div class="ns-guide-item"><strong style="color:#c084fc;">② 小腦（中樞）</strong>：協調全身肌肉活動、維持身體姿勢平衡。</div>
+          <div class="ns-guide-item"><strong style="color:#2dd4bf;">③ 腦幹（中樞）</strong>：生命中樞（呼吸、心跳）與頭部反射（眨眼、吞嚥、唾液）。</div>
+          <div class="ns-guide-item"><strong style="color:#facc15;">④ 脊髓（中樞）</strong>：傳遞腦與軀幹間訊息，亦為頸部以下反射中樞（縮手、膝跳）。</div>
+          <div class="ns-guide-item"><strong style="color:#5eead4;">⑤ 腦神經（周圍，12對）</strong>：由腦發出，主要分布於頭部眼、耳、鼻、舌與臉部。</div>
+          <div class="ns-guide-item"><strong style="color:#38bdf8;">⑥ 脊神經（周圍，31對）</strong>：由脊髓發出，分布於頸部以下軀幹與四肢。</div>
+        </div>
+
+        <!-- Live Wrong-Count Summary Strip -->
+        <div class="pw-live-strip" style="border-color:rgba(45,212,191,0.4); background:rgba(13,148,136,0.12);">
+          <span id="nsLiveStripText">📊 本班填圖測驗：目前 0 人提交（完成後送出，即可即時統計 ①～⑧ 各題錯題人數！）</span>
+          <button class="btn-small" id="nsQuickStatsBtn" type="button" style="border-color:#2dd4bf; color:#99f6e4;">🚨 檢視各題錯題人數</button>
+        </div>
+      </div>
+
       <!-- Shooting Intro Card -->
       <div class="shoot-start-card hidden" id="shootStartCard">
         <h2>🎯 神槍手射擊反應測定</h2>
@@ -1561,6 +1977,7 @@
             <button class="filter-pill" data-filter="shooting">🎯 神槍手射擊</button>
             <button class="filter-pill" data-filter="all">全部反應數據</button>
             <button class="filter-pill pathway-pill" data-filter="pathway" id="dashPathwayTabBtn">🧠 神經路徑測驗正確性 (0)</button>
+            <button class="filter-pill nervous-pill" data-filter="nervous" id="dashNervousTabBtn">🩻 中樞/周圍填圖錯題統計 (0)</button>
           </div>
           <span style="font-size:0.78rem; color:var(--text-muted);" id="dashTabHint">可切換檢視四模式反應時間趨勢，或檢視「神經路徑排序測驗」全班正確率與迷思診斷</span>
         </div>
@@ -1661,6 +2078,60 @@
             </table>
           </div>
         </div>
+
+        <!-- Central & Peripheral Nervous System Labeling Quiz Wrong-Count Analytics Section -->
+        <div id="dashNervousSection" class="dash-section hidden">
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="k-lbl">👥 填圖作答人數</div><div class="k-val" id="nsKpiCount" style="color:#2dd4bf;">0 人</div></div>
+            <div class="kpi-card"><div class="k-lbl">🎯 全班平均得分</div><div class="k-val" id="nsKpiAvg" style="color:var(--accent-green);">-- 分</div></div>
+            <div class="kpi-card"><div class="k-lbl">🚨 錯題人數最多題目</div><div class="k-val" id="nsKpiTopWrong" style="color:#ff7b93; font-size:1.05rem;">尚無資料</div></div>
+            <div class="kpi-card"><div class="k-lbl">🏆 8 格全對人數</div><div class="k-val" id="nsKpiFull" style="color:var(--accent-blue);">0 人</div></div>
+          </div>
+
+          <div class="charts-grid" style="margin-top:14px;">
+            <div class="viz-card">
+              <h3>
+                <span>🚨 各題錯題人數統計長條圖（①～⑧）</span>
+                <button class="btn-small" id="nsSortWrongBtn" type="button" style="padding:3px 9px; font-size:0.72rem;">🔽 目前：依錯題人數高→低</button>
+              </h3>
+              <svg id="nsWrongCountSvg" class="viz-svg" viewBox="0 0 600 265"></svg>
+            </div>
+
+            <div class="viz-card">
+              <h3>
+                <span>📋 各題錯題人數與名單快速診斷</span>
+                <span style="font-size:0.74rem; color:var(--text-muted);">點出最易混淆部位</span>
+              </h3>
+              <div class="ns-wrong-list" id="nsWrongDiagList">
+                <div style="color:var(--text-muted); font-size:0.84rem; padding:24px; text-align:center;">尚無作答紀錄，可點上方「🧪 預覽 28 人示範數據」體驗錯題人數統計！</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="records-wrap" style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong style="font-size:0.92rem; color:#99f6e4;">📋 學生中樞/周圍填圖逐題對錯明細表（首次送出判定）</strong>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span style="font-size:0.76rem; color:var(--text-muted);" id="nsRecordsCountNote">共 0 筆紀錄</span>
+                <button class="btn-small" id="nsExportCsvBtn" type="button">📥 匯出錯題統計 CSV</button>
+                <button class="btn-small" id="nsClearLocalBtn" type="button">🧹 清空本機紀錄</button>
+              </div>
+            </div>
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>座號</th><th>姓名</th>
+                  <th>①大腦</th><th>②小腦</th><th>③腦幹</th><th>④脊髓</th>
+                  <th>⑤腦神經</th><th>⑥脊神經</th><th>⑦中樞</th><th>⑧周圍</th>
+                  <th>錯題數</th><th>得分</th><th>錯題摘要</th>
+                </tr>
+              </thead>
+              <tbody id="nsRecordsTbody">
+                <tr><td colspan="13" style="color:var(--text-muted); padding:20px;">尚無填圖測驗紀錄，學生完成「🩻 中樞/周圍填圖測驗」並送出，或點擊上方「🧪 預覽 28 人示範數據」即可檢視！</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1722,11 +2193,15 @@
     const modeAudioBtn = document.getElementById('modeAudioBtn');
     const modeShootingBtn = document.getElementById('modeShootingBtn');
     const modePathwayBtn = document.getElementById('modePathwayBtn');
+    const modeNervousBtn = document.getElementById('modeNervousBtn');
     const modeTip = document.getElementById('modeTip');
     const rulerCard = document.getElementById('rulerCard');
     const pathwayCard = document.getElementById('pathwayCard');
+    const nervousCard = document.getElementById('nervousCard');
     const pwSeatInput = document.getElementById('pwSeatInput');
     const pwNameInput = document.getElementById('pwNameInput');
+    const nsSeatInput = document.getElementById('nsSeatInput');
+    const nsNameInput = document.getElementById('nsNameInput');
     const rulerSeatInput = document.getElementById('rulerSeatInput');
     const rulerNameInput = document.getElementById('rulerNameInput');
     const uploadRulerBtn = document.getElementById('uploadRulerBtn');
@@ -1892,8 +2367,14 @@
       modeAudioBtn.className = 'mode-btn' + (mode === 'audio' ? ' active-audio' : '');
       modeShootingBtn.className = 'mode-btn' + (mode === 'shooting' ? ' active-shooting' : '');
       modePathwayBtn.className = 'mode-btn' + (mode === 'pathway' ? ' active-pathway' : '');
+      modeNervousBtn.className = 'mode-btn' + (mode === 'nervous' ? ' active-nervous' : '');
 
-      if (mode === 'pathway') {
+      if (mode === 'nervous') {
+        modeTip.textContent = '中樞/周圍神經填圖測驗：完成 ①～⑧ 互動解剖填圖，立即批改並統計全班各題錯題人數！';
+        soundBtn.disabled = false; soundBtn.style.opacity = '1';
+        soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
+        clickerPill.style.display = 'none';
+      } else if (mode === 'pathway') {
         modeTip.textContent = '神經路徑排序遊戲：完成 4 關路徑挑戰，即時檢查逐格對錯並彙整全班正確率！';
         soundBtn.disabled = false; soundBtn.style.opacity = '1';
         soundBtn.textContent = soundOn ? '🔊 音效開' : '🔇 靜音';
@@ -1934,9 +2415,21 @@
       summaryCard.classList.add('hidden');
       rulerCard.classList.add('hidden');
       pathwayCard.classList.add('hidden');
+      nervousCard.classList.add('hidden');
       target.classList.remove('active');
 
-      if (currentMode === 'pathway') {
+      if (currentMode === 'nervous') {
+        arena.className = 'state-nervous-lab';
+        zoneContent.style.display = 'none';
+        shootStartCard.classList.add('hidden');
+        shootStatusPill.classList.remove('visible');
+        nervousCard.classList.remove('hidden');
+        nsNameInput.value = topNameInput.value;
+        nsSeatInput.value = topSeatInput.value;
+        if (!nsInitialized) initNervousQuiz(false);
+        else renderNervousQuizUI();
+        return;
+      } else if (currentMode === 'pathway') {
         arena.className = 'state-pathway-lab';
         zoneContent.style.display = 'none';
         shootStartCard.classList.add('hidden');
@@ -2159,8 +2652,8 @@
 
     // Arena Pointer Down
     arena.addEventListener('pointerdown', (e) => {
-      if (currentMode === 'ruler' || currentMode === 'pathway') return;
-      if (e.target.closest('.summary-card') || e.target.closest('.shoot-start-card') || e.target.closest('.ruler-card') || e.target.closest('.pathway-card') || e.target.closest('#testSoundBtn')) return;
+      if (currentMode === 'ruler' || currentMode === 'pathway' || currentMode === 'nervous') return;
+      if (e.target.closest('.summary-card') || e.target.closest('.shoot-start-card') || e.target.closest('.ruler-card') || e.target.closest('.pathway-card') || e.target.closest('.nervous-card') || e.target.closest('#testSoundBtn')) return;
 
       if (currentMode === 'shooting') {
         const arenaRect = arena.getBoundingClientRect();
@@ -2461,6 +2954,7 @@
     modeAudioBtn.addEventListener('click', () => { modeAudioBtn.blur(); setMode('audio'); });
     modeShootingBtn.addEventListener('click', () => { modeShootingBtn.blur(); setMode('shooting'); });
     modePathwayBtn.addEventListener('click', () => { modePathwayBtn.blur(); setMode('pathway'); });
+    modeNervousBtn.addEventListener('click', () => { modeNervousBtn.blur(); setMode('nervous'); });
     shootStartBtn.addEventListener('click', (e) => { e.stopPropagation(); startWaitingRound(); });
 
     testSoundBtn.addEventListener('pointerdown', e => e.stopPropagation());
@@ -2520,7 +3014,7 @@
         resetAll();
         return;
       }
-      if (currentMode === 'shooting' || currentMode === 'ruler' || currentMode === 'pathway') return; // Shooting needs aiming, ruler/pathway use interactive cards
+      if (currentMode === 'shooting' || currentMode === 'ruler' || currentMode === 'pathway' || currentMode === 'nervous') return; // Shooting needs aiming, ruler/pathway/nervous use interactive cards
 
       if (CLICKER_TRIGGER_KEYS.has(e.code) || CLICKER_TRIGGER_KEYS.has(e.key)) {
         e.preventDefault();
@@ -2568,12 +3062,14 @@
     let gasApiUrl = '';
     let uploadedCurrentSession = false;
     let lastSessionAvgRing = null;
-    let activeDashFilter = 'compare4'; // 'compare4' | 'ruler' | 'visual' | 'audio' | 'shooting' | 'all' | 'pathway'
+    let activeDashFilter = 'compare4'; // 'compare4' | 'ruler' | 'visual' | 'audio' | 'shooting' | 'all' | 'pathway' | 'nervous'
     let classRecords = [];
     let pathwayCloudRecords = [];
+    let nervousCloudRecords = [];
     let autoRefreshTimer = null;
     let autoRefreshOn = false;
     const STORAGE_KEY_PW_LOCAL = 'reaction_pathway_local_records_v1';
+    const STORAGE_KEY_NS_LOCAL = 'reaction_nervous_local_records_v1';
 
     function initCloudSettings() {
       const params = new URLSearchParams(window.location.search);
@@ -2586,8 +3082,8 @@
       }
       const savedName = localStorage.getItem(STORAGE_KEY_NAME) || '';
       const savedSeat = localStorage.getItem(STORAGE_KEY_SEAT) || '';
-      topNameInput.value = savedName; sumNameInput.value = savedName; rulerNameInput.value = savedName; pwNameInput.value = savedName;
-      topSeatInput.value = savedSeat; sumSeatInput.value = savedSeat; rulerSeatInput.value = savedSeat; pwSeatInput.value = savedSeat;
+      topNameInput.value = savedName; sumNameInput.value = savedName; rulerNameInput.value = savedName; pwNameInput.value = savedName; nsNameInput.value = savedName;
+      topSeatInput.value = savedSeat; sumSeatInput.value = savedSeat; rulerSeatInput.value = savedSeat; pwSeatInput.value = savedSeat; nsSeatInput.value = savedSeat;
       updateApiUI();
     }
 
@@ -2607,11 +3103,11 @@
     }
 
     function syncAllName(val) {
-      topNameInput.value = val; sumNameInput.value = val; rulerNameInput.value = val; pwNameInput.value = val;
+      topNameInput.value = val; sumNameInput.value = val; rulerNameInput.value = val; pwNameInput.value = val; nsNameInput.value = val;
       localStorage.setItem(STORAGE_KEY_NAME, val.trim());
     }
     function syncAllSeat(val) {
-      topSeatInput.value = val; sumSeatInput.value = val; rulerSeatInput.value = val; pwSeatInput.value = val;
+      topSeatInput.value = val; sumSeatInput.value = val; rulerSeatInput.value = val; pwSeatInput.value = val; nsSeatInput.value = val;
       localStorage.setItem(STORAGE_KEY_SEAT, val.trim());
     }
 
@@ -2619,10 +3115,12 @@
     sumNameInput.addEventListener('input', () => syncAllName(sumNameInput.value));
     rulerNameInput.addEventListener('input', () => syncAllName(rulerNameInput.value));
     pwNameInput.addEventListener('input', () => syncAllName(pwNameInput.value));
+    nsNameInput.addEventListener('input', () => syncAllName(nsNameInput.value));
     topSeatInput.addEventListener('input', () => syncAllSeat(topSeatInput.value));
     sumSeatInput.addEventListener('input', () => syncAllSeat(sumSeatInput.value));
     rulerSeatInput.addEventListener('input', () => syncAllSeat(rulerSeatInput.value));
     pwSeatInput.addEventListener('input', () => syncAllSeat(pwSeatInput.value));
+    nsSeatInput.addEventListener('input', () => syncAllSeat(nsSeatInput.value));
 
     async function uploadToGoogleSheet() {
       if (reactionTimes.length < TOTAL_ROUNDS) return;
@@ -2681,9 +3179,10 @@
       try {
         const sep = gasApiUrl.includes('?') ? '&' : '?';
         const ts = Date.now();
-        const [rRes, pRes] = await Promise.all([
+        const [rRes, pRes, nRes] = await Promise.all([
           fetch(`${gasApiUrl}${sep}mode=all&_t=${ts}`, { redirect: 'follow' }),
-          fetch(`${gasApiUrl}${sep}type=pathway&_t=${ts}`, { redirect: 'follow' }).catch(() => null)
+          fetch(`${gasApiUrl}${sep}type=pathway&_t=${ts}`, { redirect: 'follow' }).catch(() => null),
+          fetch(`${gasApiUrl}${sep}type=nervous_map&_t=${ts}`, { redirect: 'follow' }).catch(() => null)
         ]);
         const data = await rRes.json();
         if (!data.ok) throw new Error(data.error || '讀取失敗');
@@ -2696,9 +3195,18 @@
             }
           } catch (_) {}
         }
+        if (nRes) {
+          try {
+            const nData = await nRes.json();
+            if (nData && nData.ok && Array.isArray(nData.records)) {
+              nervousCloudRecords = nData.records;
+            }
+          } catch (_) {}
+        }
         dashUpdatedText.textContent = `✅ 雲端已同步 (${data.updatedAt || new Date().toLocaleTimeString()})`;
         renderDashboard();
         updatePathwayLiveStrip();
+        updateNervousLiveStrip();
       } catch (err) {
         dashUpdatedText.textContent = `❌ 讀取失敗：${err.message}`;
       }
@@ -2731,18 +3239,31 @@
     function renderDashboard() {
       const dashReactionSection = document.getElementById('dashReactionSection');
       const dashPathwaySection = document.getElementById('dashPathwaySection');
+      const dashNervousSection = document.getElementById('dashNervousSection');
       const pwList = getCombinedPathwayRecords();
+      const nsList = getCombinedNervousRecords();
       const tabBtn = document.getElementById('dashPathwayTabBtn');
       if (tabBtn) tabBtn.textContent = `🧠 神經路徑測驗正確性 (${pwList.length})`;
+      const nsTabBtn = document.getElementById('dashNervousTabBtn');
+      if (nsTabBtn) nsTabBtn.textContent = `🩻 中樞/周圍填圖錯題統計 (${nsList.length})`;
 
       if (activeDashFilter === 'pathway') {
         dashReactionSection.classList.add('hidden');
         dashPathwaySection.classList.remove('hidden');
+        dashNervousSection.classList.add('hidden');
         renderPathwayDashboard(pwList);
+        return;
+      }
+      if (activeDashFilter === 'nervous') {
+        dashReactionSection.classList.add('hidden');
+        dashPathwaySection.classList.add('hidden');
+        dashNervousSection.classList.remove('hidden');
+        renderNervousDashboard(nsList);
         return;
       }
       dashReactionSection.classList.remove('hidden');
       dashPathwaySection.classList.add('hidden');
+      dashNervousSection.classList.add('hidden');
 
       const rList = classRecords.filter(r => r.mode === 'ruler');
       const vList = classRecords.filter(r => r.mode === 'visual');
@@ -2942,8 +3463,36 @@
         };
       });
       pathwayCloudRecords = pwDemo;
-      dashUpdatedText.textContent = '🧪 示範數據：28 人（四模式反應時間 ＋ 神經路徑 4 關測驗正確性）';
+
+      // Also generate 28 realistic Central/Peripheral Nervous System Labeling Quiz demo records!
+      const nsDemo = names.map((name, idx) => {
+        const seat = `${String(idx + 1).padStart(2, '0')}號`;
+        // Classic 7th-grade error distribution: ⑤腦神經 & ⑥脊神經 & ④脊髓 & ⑦⑧中樞/周圍 are missed most!
+        const b0 = idx % 14 !== 0;          // ①大腦 (2 wrong)
+        const b1 = idx % 9 !== 2;           // ②小腦 (3 wrong)
+        const b2 = idx % 6 !== 1;           // ③腦幹 (5 wrong)
+        const b3 = idx % 4 !== 0;           // ④脊髓 (7 wrong)
+        const b4 = idx % 3 !== 1;           // ⑤腦神經 (9 wrong)
+        const b5 = idx % 3 !== 2;           // ⑥脊神經 (9 wrong)
+        const b6 = idx % 5 !== 0;           // ⑦中樞神經 (6 wrong)
+        const b7 = idx % 5 !== 0;           // ⑧周圍神經 (6 wrong - swapped with ⑦!)
+        const results = [b0, b1, b2, b3, b4, b5, b6, b7];
+        const correctCount = results.filter(Boolean).length;
+        const wrongCount = 8 - correctCount;
+        const score = Number(((correctCount / 8) * 100).toFixed(1));
+        const missed = NS_ITEMS.filter((_, k) => !results[k]).map(it => it.short);
+        return {
+          timestamp: '示範資料',
+          seat, name, score, correctCount, wrongCount, results,
+          durationSec: 28 + (idx * 5) % 42,
+          wrongSummary: missed.length ? `錯：${missed.join('、')}` : '✨ 8格全對'
+        };
+      });
+      nervousCloudRecords = nsDemo;
+
+      dashUpdatedText.textContent = '🧪 示範數據：28 人（反應時間 ＋ 神經路徑排序 ＋ 中樞/周圍填圖錯題統計）';
       updatePathwayLiveStrip();
+      updateNervousLiveStrip();
       renderDashboard();
     }
 
@@ -3672,10 +4221,559 @@
       renderDashboard();
     });
 
+    // ================= CENTRAL & PERIPHERAL NERVOUS SYSTEM LABELING QUIZ & WRONG-COUNT ANALYTICS =================
+    const NS_ITEMS = [
+      { idx: 0, num: '①', id: 'cerebrum', label: '大腦', short: '①大腦', hint: '思考・記憶・意識', group: '中樞神經' },
+      { idx: 1, num: '②', id: 'cerebellum', label: '小腦', short: '②小腦', hint: '協調肌肉・平衡', group: '中樞神經' },
+      { idx: 2, num: '③', id: 'brainstem', label: '腦幹', short: '③腦幹', hint: '呼吸心跳・生命中樞', group: '中樞神經' },
+      { idx: 3, num: '④', id: 'spinal_cord', label: '脊髓', short: '④脊髓', hint: '脊椎管中軸・反射', group: '中樞神經' },
+      { idx: 4, num: '⑤', id: 'cranial_n', label: '腦神經', short: '⑤腦神經', hint: '由腦發出 12 對', group: '周圍神經' },
+      { idx: 5, num: '⑥', id: 'spinal_n', label: '脊神經', short: '⑥脊神經', hint: '由脊髓發出 31 對', group: '周圍神經' },
+      { idx: 6, num: '⑦', id: 'cns', label: '中樞神經系統', short: '⑦中樞神經', hint: '腦＋脊髓', group: '系統分類' },
+      { idx: 7, num: '⑧', id: 'pns', label: '周圍神經系統', short: '⑧周圍神經', hint: '腦神經＋脊神經', group: '系統分類' }
+    ];
+    const NS_ITEM_MAP = Object.fromEntries(NS_ITEMS.map(it => [it.id, it]));
+
+    let nsInitialized = false;
+    let nsBankOrder = [];
+    let nsPlaced = new Array(8).fill(null); // index 0..7 => item.id or null
+    let nsSelectedSlot = 0;                 // currently focused slot for click-to-fill
+    let nsPickedChipId = null;              // currently picked bank chip (if user clicked chip first)
+    let nsChecked = false;
+    let nsFirstResults = null;              // locked on FIRST submit: boolean[8]
+    let nsFirstMisconception = '';
+    let nsStartTime = 0;
+    let nsTimerInterval = null;
+    let nsElapsedSec = 0;
+    let nsUploadedThisRun = false;
+    let nsDragData = null;
+    let nsSortByWrongDesc = true;           // default: sort bar chart by wrong count descending!
+
+    const nsSlotEls = Array.from(document.querySelectorAll('#nervousCard .ns-drop-slot'));
+    const nsBankEl = document.getElementById('nsBank');
+    const nsFeedbackBox = document.getElementById('nsFeedbackBox');
+    const nsUploadBox = document.getElementById('nsUploadBox');
+    const uploadNervousBtn = document.getElementById('uploadNervousBtn');
+    const nsUploadMsg = document.getElementById('nsUploadMsg');
+    const nsTimerPill = document.getElementById('nsTimerPill');
+    const nsProgressPill = document.getElementById('nsProgressPill');
+    const nsSelectedHint = document.getElementById('nsSelectedHint');
+
+    function initNervousQuiz(resetTimer = true) {
+      nsInitialized = true;
+      nsBankOrder = shuffleArray(NS_ITEMS);
+      nsPlaced = new Array(8).fill(null);
+      nsSelectedSlot = 0;
+      nsPickedChipId = null;
+      nsChecked = false;
+      nsFirstResults = null;
+      nsFirstMisconception = '';
+      nsUploadedThisRun = false;
+      nsFeedbackBox.classList.add('hidden');
+      nsUploadBox.classList.add('hidden');
+      uploadNervousBtn.disabled = false;
+      uploadNervousBtn.textContent = '☁️ 送出至全班錯題人數統計';
+      if (resetTimer || !nsStartTime) {
+        nsStartTime = Date.now();
+        nsElapsedSec = 0;
+      }
+      if (nsTimerInterval) clearInterval(nsTimerInterval);
+      nsTimerInterval = setInterval(() => {
+        if (currentMode === 'nervous' && nsFirstResults) return;
+        nsElapsedSec = Math.floor((Date.now() - nsStartTime) / 1000);
+        nsTimerPill.textContent = `⏱️ ${nsElapsedSec} 秒`;
+      }, 1000);
+      renderNervousQuizUI();
+      updateNervousLiveStrip();
+    }
+
+    function autoSelectNextEmptyNsSlot() {
+      const nextEmpty = nsPlaced.indexOf(null);
+      nsSelectedSlot = nextEmpty >= 0 ? nextEmpty : -1;
+    }
+
+    function renderNervousQuizUI() {
+      const filledCnt = nsPlaced.filter(Boolean).length;
+      nsProgressPill.textContent = `已填 ${filledCnt} / 8 格`;
+
+      if (nsPickedChipId && NS_ITEM_MAP[nsPickedChipId]) {
+        nsSelectedHint.textContent = `👉 已選取「${NS_ITEM_MAP[nsPickedChipId].label}」，請點上方任一 ①～⑧ 空格放入！`;
+      } else if (nsSelectedSlot >= 0) {
+        nsSelectedHint.textContent = `👉 目前選中【${NS_ITEMS[nsSelectedSlot].num} 號空格】（${NS_ITEMS[nsSelectedSlot].hint}），點擊下方標籤即可填入！`;
+      } else {
+        nsSelectedHint.textContent = '✨ 8 格已全部填完，請點下方「✅ 送出 8 格填圖批改」！';
+      }
+
+      nsSlotEls.forEach(slotEl => {
+        const idx = Number(slotEl.dataset.nsIdx);
+        const item = NS_ITEMS[idx];
+        const placedId = nsPlaced[idx];
+        const placedObj = placedId ? NS_ITEM_MAP[placedId] : null;
+        const isOk = nsChecked && placedId === item.id;
+        const isErr = nsChecked && placedId !== item.id;
+
+        slotEl.className = 'ns-drop-slot';
+        if (placedObj) slotEl.classList.add('filled');
+        if (idx === nsSelectedSlot && !nsChecked) slotEl.classList.add('selected');
+        if (isOk) slotEl.classList.add('slot-ok');
+        else if (isErr) slotEl.classList.add('slot-err');
+
+        slotEl.setAttribute('draggable', placedObj ? 'true' : 'false');
+
+        if (placedObj) {
+          const mark = nsChecked ? (isOk ? '✅' : '❌') : '✕';
+          const fixHtml = isErr ? `<div class="ns-slot-fix">正解：${item.label}</div>` : '';
+          slotEl.innerHTML = `
+            <div class="ns-slot-head"><span>${item.num}</span><span>${mark}</span></div>
+            <div class="ns-slot-ans">${placedObj.label}</div>
+            ${fixHtml}`;
+        } else {
+          slotEl.innerHTML = `
+            <div class="ns-slot-head"><span>${item.num} 填圖</span></div>
+            <div style="font-size:0.7rem; color:#94a3b8;">${item.hint}</div>`;
+        }
+      });
+
+      // Render remaining bank chips
+      const placedSet = new Set(nsPlaced.filter(Boolean));
+      const remaining = nsBankOrder.filter(it => !placedSet.has(it.id));
+      if (!remaining.length) {
+        nsBankEl.innerHTML = '<span style="font-size:0.82rem; color:var(--text-muted); margin:auto;">✨ 8 張名詞標籤已全部填入圖中，請點下方「✅ 送出 8 格填圖批改」！</span>';
+      } else {
+        nsBankEl.innerHTML = remaining.map(it =>
+          `<button type="button" class="ns-chip ${nsPickedChipId === it.id ? 'active-pick' : ''}" draggable="true" data-ns-chip="${it.id}">${it.label}</button>`
+        ).join('');
+        nsBankEl.querySelectorAll('.ns-chip').forEach(chip => {
+          const cid = chip.dataset.nsChip;
+          chip.addEventListener('click', () => {
+            if (nsSelectedSlot >= 0 && !nsPlaced[nsSelectedSlot]) {
+              nsPlaced[nsSelectedSlot] = cid;
+              nsPickedChipId = null;
+              nsChecked = false;
+              playSound('ready_tick');
+              autoSelectNextEmptyNsSlot();
+              renderNervousQuizUI();
+            } else if (nsPickedChipId === cid) {
+              nsPickedChipId = null;
+              renderNervousQuizUI();
+            } else {
+              const firstEmpty = nsPlaced.indexOf(null);
+              if (firstEmpty >= 0) {
+                nsPlaced[firstEmpty] = cid;
+                nsPickedChipId = null;
+                nsChecked = false;
+                playSound('ready_tick');
+                autoSelectNextEmptyNsSlot();
+                renderNervousQuizUI();
+              } else {
+                nsPickedChipId = cid;
+                renderNervousQuizUI();
+              }
+            }
+          });
+          chip.addEventListener('dragstart', () => {
+            nsDragData = { from: 'bank', id: cid };
+          });
+        });
+      }
+    }
+
+    // Bind slot click & drag-drop once
+    nsSlotEls.forEach(slotEl => {
+      const idx = Number(slotEl.dataset.nsIdx);
+      slotEl.addEventListener('click', () => {
+        if (nsPickedChipId) {
+          nsPlaced[idx] = nsPickedChipId;
+          nsPickedChipId = null;
+          nsChecked = false;
+          playSound('ready_tick');
+          autoSelectNextEmptyNsSlot();
+          renderNervousQuizUI();
+          return;
+        }
+        if (nsPlaced[idx]) {
+          // Remove back to bank and select this slot
+          nsPlaced[idx] = null;
+          nsSelectedSlot = idx;
+          nsChecked = false;
+          renderNervousQuizUI();
+        } else {
+          nsSelectedSlot = idx;
+          renderNervousQuizUI();
+        }
+      });
+      slotEl.addEventListener('dragstart', () => {
+        if (!nsPlaced[idx]) return;
+        nsDragData = { from: 'slot', index: idx, id: nsPlaced[idx] };
+      });
+      slotEl.addEventListener('dragover', e => { e.preventDefault(); slotEl.classList.add('drag-over'); });
+      slotEl.addEventListener('dragleave', () => slotEl.classList.remove('drag-over'));
+      slotEl.addEventListener('drop', e => {
+        e.preventDefault();
+        slotEl.classList.remove('drag-over');
+        if (!nsDragData) return;
+        if (nsDragData.from === 'bank') {
+          nsPlaced[idx] = nsDragData.id;
+        } else if (nsDragData.from === 'slot') {
+          const oldVal = nsPlaced[idx];
+          nsPlaced[idx] = nsDragData.id;
+          nsPlaced[nsDragData.index] = oldVal;
+        }
+        nsDragData = null;
+        nsPickedChipId = null;
+        nsChecked = false;
+        playSound('ready_tick');
+        autoSelectNextEmptyNsSlot();
+        renderNervousQuizUI();
+      });
+    });
+
+    function diagnoseNervousConfusions(placed) {
+      const notes = [];
+      if (placed[3] === 'spinal_n' || placed[5] === 'spinal_cord') notes.push('把「脊髓（中樞）」與「脊神經（周圍）」搞混');
+      if (placed[6] === 'pns' || placed[7] === 'cns') notes.push('把「中樞神經系統」與「周圍神經系統」對調');
+      if (placed[4] === 'cerebrum' || placed[4] === 'brainstem' || placed[4] === 'cns') notes.push('誤以為腦神經屬於腦部中樞（其實腦神經 12 對屬於周圍神經！）');
+      if (placed[1] === 'brainstem' || placed[2] === 'cerebellum') notes.push('把「小腦（後下方）」與「腦幹（中央接脊髓）」位置混淆');
+      return notes;
+    }
+
+    document.getElementById('nsCheckBtn').addEventListener('click', () => {
+      if (nsPlaced.some(v => v === null)) {
+        nsFeedbackBox.classList.remove('hidden', 'ok', 'err');
+        nsFeedbackBox.classList.add('err');
+        nsFeedbackBox.innerHTML = '⚠️ 還有空白格子尚未填入喔！請將 <strong>①～⑧ 全部 8 格</strong>填完再按下批改。';
+        playSound('foul');
+        return;
+      }
+
+      nsChecked = true;
+      const results = NS_ITEMS.map((it, i) => nsPlaced[i] === it.id);
+      const correctCount = results.filter(Boolean).length;
+      const wrongCount = 8 - correctCount;
+      const score = Number(((correctCount / 8) * 100).toFixed(1));
+      const missedNames = NS_ITEMS.filter((_, i) => !results[i]).map(it => it.short);
+      const confusions = diagnoseNervousConfusions(nsPlaced);
+
+      if (!nsFirstResults) {
+        nsFirstResults = results;
+        nsElapsedSec = Math.max(1, Math.floor((Date.now() - nsStartTime) / 1000));
+        nsFirstMisconception = missedNames.length ? `錯：${missedNames.join('、')}` : '✨ 8格全對';
+      }
+
+      nsFeedbackBox.classList.remove('hidden', 'ok', 'err');
+      if (wrongCount === 0) {
+        nsFeedbackBox.classList.add('ok');
+        playSound('done');
+        nsFeedbackBox.innerHTML = `<strong>🎉 太厲害了！中樞與周圍神經 8 格全部答對（100 分）！</strong><br/>請於下方確認姓名並按下「☁️ 送出至全班錯題人數統計」匯入全班看板！`;
+      } else {
+        nsFeedbackBox.classList.add('err');
+        playSound('foul');
+        const tipHtml = confusions.length ? `<br/>🔍 <strong>易錯觀念提醒</strong>：${confusions.join('；')}。` : '';
+        nsFeedbackBox.innerHTML = `<strong>📋 批改結果：答對 ${correctCount} / 8 格（${score} 分），答錯 ${wrongCount} 題（${missedNames.join('、')}）</strong>${tipHtml}<br/>👉 紅框處已標註正確答案，你可先送出首次作答紀錄供老師統計全班錯題人數，再點紅框訂正練習！`;
+      }
+
+      nsUploadBox.classList.remove('hidden');
+      nsNameInput.value = topNameInput.value;
+      nsSeatInput.value = topSeatInput.value;
+      if (!nsUploadedThisRun) {
+        nsUploadMsg.style.color = '#bae6fd';
+        nsUploadMsg.textContent = gasApiUrl
+          ? '✅ 已連線 Google 試算表！確認姓名點送出，即刻計入全班各題錯題人數統計。'
+          : '💡 確認姓名點送出，將即時寫入本機「全班各題錯題人數統計看板」！';
+      }
+      renderNervousQuizUI();
+    });
+
+    document.getElementById('nsClearBtn').addEventListener('click', () => {
+      initNervousQuiz(true);
+    });
+
+    document.getElementById('nsToggleGuideBtn').addEventListener('click', () => {
+      document.getElementById('nsGuideGrid').classList.toggle('hidden');
+    });
+
+    document.getElementById('nsOpenStatsTopBtn').addEventListener('click', () => openDashboard('nervous'));
+    document.getElementById('nsQuickStatsBtn').addEventListener('click', () => openDashboard('nervous'));
+
+    function loadLocalNervousRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_NS_LOCAL);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+
+    function saveLocalNervousRecord(rec) {
+      const list = loadLocalNervousRecords();
+      list.unshift(rec);
+      if (list.length > 120) list.pop();
+      localStorage.setItem(STORAGE_KEY_NS_LOCAL, JSON.stringify(list));
+    }
+
+    function getCombinedNervousRecords() {
+      if (nervousCloudRecords.length > 0) return nervousCloudRecords;
+      return loadLocalNervousRecords();
+    }
+
+    function updateNervousLiveStrip() {
+      const list = getCombinedNervousRecords();
+      const el = document.getElementById('nsLiveStripText');
+      if (el) {
+        if (!list.length) {
+          el.textContent = '📊 本班填圖測驗：目前 0 人提交（完成後送出，即可即時統計 ①～⑧ 各題錯題人數！）';
+        } else {
+          const wrongCounts = [0,0,0,0,0,0,0,0];
+          list.forEach(r => {
+            const arr = Array.isArray(r.results) ? r.results : [];
+            for (let i = 0; i < 8; i++) if (!arr[i]) wrongCounts[i]++;
+          });
+          let maxW = -1, maxIdx = 0;
+          wrongCounts.forEach((w, i) => { if (w > maxW) { maxW = w; maxIdx = i; } });
+          const avgScore = (list.reduce((a, r) => a + Number(r.score || 0), 0) / list.length).toFixed(1);
+          el.innerHTML = `📊 本班填圖測驗：已有 <strong>${list.length} 人</strong>提交｜平均 <strong>${avgScore} 分</strong>｜錯題最多：<strong style="color:#ff7b93;">${maxW > 0 ? `${NS_ITEMS[maxIdx].short}（錯 ${maxW} 人）` : '✨ 全班無錯題'}</strong>`;
+        }
+      }
+      const tabBtn = document.getElementById('dashNervousTabBtn');
+      if (tabBtn) tabBtn.textContent = `🩻 中樞/周圍填圖錯題統計 (${list.length})`;
+    }
+
+    uploadNervousBtn.addEventListener('click', async () => {
+      if (!nsFirstResults) return;
+      const name = nsNameInput.value.trim();
+      const seat = nsSeatInput.value.trim();
+      if (!name) {
+        nsUploadMsg.style.color = '#ff7b93';
+        nsUploadMsg.textContent = '⚠️ 請先輸入您的姓名再送出！';
+        nsNameInput.focus();
+        return;
+      }
+      if (nsUploadedThisRun) return;
+
+      const results = nsFirstResults.slice(0, 8);
+      const correctCount = results.filter(Boolean).length;
+      const wrongCount = 8 - correctCount;
+      const score = Number(((correctCount / 8) * 100).toFixed(1));
+      const rec = {
+        timestamp: new Date().toLocaleTimeString(),
+        seat, name, score, correctCount, wrongCount, results,
+        durationSec: nsElapsedSec,
+        wrongSummary: nsFirstMisconception || (wrongCount === 0 ? '✨ 8格全對' : '')
+      };
+
+      uploadNervousBtn.disabled = true;
+      uploadNervousBtn.textContent = '⏳ 送出中...';
+
+      if (gasApiUrl) {
+        try {
+          const res = await fetch(gasApiUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              type: 'nervous_map', seat, name, results,
+              durationSec: nsElapsedSec, wrongSummary: rec.wrongSummary
+            })
+          });
+          let ok = res.ok, errMsg = '';
+          try { const d = await res.json(); ok = !!d.ok; errMsg = d.error || ''; } catch (_) {}
+          if (!ok) throw new Error(errMsg || '回應異常');
+          saveLocalNervousRecord(rec);
+          nervousCloudRecords.unshift(rec);
+          nsUploadedThisRun = true;
+          uploadNervousBtn.textContent = '✅ 已上傳至全班錯題統計';
+          nsUploadMsg.style.color = '#4ade80';
+          nsUploadMsg.textContent = `🎉 ${name} 的填圖測驗（答對 ${correctCount}/8 格，錯 ${wrongCount} 題）已寫入 Google 試算表與錯題看板！`;
+          updateNervousLiveStrip();
+          return;
+        } catch (err) {
+          saveLocalNervousRecord(rec);
+          nsUploadedThisRun = true;
+          uploadNervousBtn.textContent = '✅ 已存入本機看板';
+          nsUploadMsg.style.color = '#facc15';
+          nsUploadMsg.textContent = `⚠️ 雲端連線異常（${err.message}），已先存於本機「各題錯題人數統計看板」！`;
+          updateNervousLiveStrip();
+          return;
+        }
+      } else {
+        saveLocalNervousRecord(rec);
+        nsUploadedThisRun = true;
+        uploadNervousBtn.textContent = '✅ 已儲存至錯題看板';
+        nsUploadMsg.style.color = '#4ade80';
+        nsUploadMsg.textContent = `✅ ${name} 的填圖結果（答對 ${correctCount}/8 格，錯 ${wrongCount} 題）已計入「各題錯題人數統計看板」！`;
+        updateNervousLiveStrip();
+      }
+    });
+
+    function renderNervousDashboard(list) {
+      const cnt = list.length;
+      document.getElementById('nsKpiCount').textContent = `${cnt} 人`;
+      document.getElementById('nsRecordsCountNote').textContent = `共 ${cnt} 筆紀錄`;
+
+      if (!cnt) {
+        document.getElementById('nsKpiAvg').textContent = '-- 分';
+        document.getElementById('nsKpiTopWrong').textContent = '尚無資料';
+        document.getElementById('nsKpiFull').textContent = '0 人';
+        renderNervousWrongChart([0,0,0,0,0,0,0,0], 0);
+        document.getElementById('nsWrongDiagList').innerHTML =
+          '<div style="color:var(--text-muted); font-size:0.84rem; padding:24px; text-align:center;">尚無作答紀錄，可點上方「🧪 預覽 28 人示範數據」體驗錯題人數統計！</div>';
+        document.getElementById('nsRecordsTbody').innerHTML =
+          '<tr><td colspan="13" style="color:var(--text-muted); padding:20px;">尚無填圖測驗紀錄，學生完成「🩻 中樞/周圍填圖測驗」並送出，或點擊上方「🧪 預覽 28 人示範數據」即可檢視！</td></tr>';
+        return;
+      }
+
+      const wrongCounts = [0,0,0,0,0,0,0,0];
+      const wrongStudents = [[],[],[],[],[],[],[],[]];
+      let scoreSum = 0, fullCnt = 0;
+
+      list.forEach(r => {
+        scoreSum += Number(r.score || 0);
+        if (Number(r.correctCount) === 8) fullCnt++;
+        const arr = Array.isArray(r.results) ? r.results : [];
+        for (let i = 0; i < 8; i++) {
+          if (!arr[i]) {
+            wrongCounts[i]++;
+            wrongStudents[i].push(r.seat ? `${r.seat}${r.name}` : r.name);
+          }
+        }
+      });
+
+      let maxW = -1, maxIdx = 0;
+      wrongCounts.forEach((w, i) => { if (w > maxW) { maxW = w; maxIdx = i; } });
+
+      document.getElementById('nsKpiAvg').textContent = `${(scoreSum / cnt).toFixed(1)} 分`;
+      document.getElementById('nsKpiFull').textContent = `${fullCnt} 人 (${Math.round((fullCnt / cnt) * 100)}%)`;
+      document.getElementById('nsKpiTopWrong').textContent = maxW > 0
+        ? `${NS_ITEMS[maxIdx].short}（錯 ${maxW} 人）`
+        : '✨ 全員無錯題';
+
+      renderNervousWrongChart(wrongCounts, cnt);
+
+      // Diagnostic list sorted by wrong count descending
+      const ranked = NS_ITEMS.map((it, i) => ({
+        item: it,
+        wrong: wrongCounts[i],
+        rate: Math.round((wrongCounts[i] / cnt) * 100),
+        names: wrongStudents[i]
+      })).sort((a, b) => b.wrong - a.wrong);
+
+      document.getElementById('nsWrongDiagList').innerHTML = ranked.map(row => {
+        const cls = row.wrong === 0 ? 'zero' : (row.rate >= 25 ? '' : 'mild');
+        const namesText = row.names.length ? row.names.join('、') : '全班皆答對！';
+        return `
+          <div class="ns-wrong-card ${cls}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+              <strong style="color:#ffffff;">${row.item.num} ${row.item.label} <span style="font-size:0.72rem; color:#94a3b8;">(${row.item.group})</span></strong>
+              <strong style="color:${row.wrong === 0 ? '#4ade80' : (row.rate >= 25 ? '#ff7b93' : '#facc15')};">錯 ${row.wrong} 人 (${row.rate}%)</strong>
+            </div>
+            <div style="font-size:0.74rem; color:#cbd5e1;">答錯名單：${escapeHtml(namesText)}</div>
+          </div>`;
+      }).join('');
+
+      // Student matrix table
+      document.getElementById('nsRecordsTbody').innerHTML = list.map(r => {
+        const res = Array.isArray(r.results) ? r.results : new Array(8).fill(false);
+        const c = ok => ok ? '<span class="badge-ok">✅</span>' : '<span class="badge-err">❌</span>';
+        const sCol = r.score === 100 ? '#4ade80' : (r.score >= 75 ? '#38bdf8' : (r.score >= 50 ? '#facc15' : '#ff7b93'));
+        return `<tr>
+          <td>${escapeHtml(r.seat || '-')}</td>
+          <td class="name-col">${escapeHtml(r.name)}</td>
+          <td>${c(res[0])}</td><td>${c(res[1])}</td><td>${c(res[2])}</td><td>${c(res[3])}</td>
+          <td>${c(res[4])}</td><td>${c(res[5])}</td><td>${c(res[6])}</td><td>${c(res[7])}</td>
+          <td style="font-weight:800; color:${r.wrongCount === 0 ? '#4ade80' : '#ff7b93'};">錯 ${r.wrongCount} 題</td>
+          <td style="font-weight:800; color:${sCol};">${Number(r.score).toFixed(0)} 分</td>
+          <td style="text-align:left; white-space:normal; min-width:140px; color:${r.wrongCount === 0 ? '#86efac' : '#fca5a5'};">${escapeHtml(r.wrongSummary || '-')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderNervousWrongChart(wrongCounts, cnt) {
+      const svg = document.getElementById('nsWrongCountSvg');
+      const W = 600, H = 265, padL = 44, padR = 20, padT = 34, padB = 54;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      if (!cnt) {
+        svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#94a3b8" font-size="14">尚無作答紀錄可統計各題錯題人數</text>`;
+        return;
+      }
+      const items = NS_ITEMS.map((it, i) => ({ it, wrong: wrongCounts[i], rate: Math.round((wrongCounts[i] / cnt) * 100) }));
+      if (nsSortByWrongDesc) items.sort((a, b) => b.wrong - a.wrong);
+
+      const maxW = Math.max(...wrongCounts, 4);
+      let html = '';
+      const ticks = 4;
+      for (let k = 0; k <= ticks; k++) {
+        const val = Math.round((maxW * k) / ticks);
+        const y = padT + plotH - (val / maxW) * plotH;
+        html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>`;
+        html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="10.5">${val}人</text>`;
+      }
+
+      const colW = plotW / 8, barW = 42;
+      items.forEach((d, idx) => {
+        const h = (d.wrong / maxW) * plotH;
+        const x = padL + idx * colW + (colW - barW) / 2;
+        const y = padT + plotH - h;
+        const col = d.rate >= 30 ? '#ff3b5c' : (d.rate >= 15 ? '#facc15' : '#4ade80');
+        html += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(3, h)}" rx="6" fill="${col}" opacity="0.9"/>`;
+        html += `<text x="${x + barW/2}" y="${y - 16}" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">錯${d.wrong}人</text>`;
+        html += `<text x="${x + barW/2}" y="${y - 4}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="bold">(${d.rate}%)</text>`;
+        html += `<text x="${x + barW/2}" y="${H - 28}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="bold">${d.it.num}</text>`;
+        html += `<text x="${x + barW/2}" y="${H - 12}" text-anchor="middle" fill="#cbd5e1" font-size="10">${d.it.label.replace('系統','')}</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    document.getElementById('nsSortWrongBtn').addEventListener('click', (e) => {
+      nsSortByWrongDesc = !nsSortByWrongDesc;
+      e.target.textContent = nsSortByWrongDesc ? '🔽 目前：依錯題人數高→低' : '🔢 目前：依題號 ①～⑧';
+      renderDashboard();
+    });
+
+    document.getElementById('nsExportCsvBtn').addEventListener('click', () => {
+      const list = getCombinedNervousRecords();
+      if (!list.length) return;
+      const wrongCounts = [0,0,0,0,0,0,0,0];
+      list.forEach(r => {
+        const arr = Array.isArray(r.results) ? r.results : [];
+        for (let i = 0; i < 8; i++) if (!arr[i]) wrongCounts[i]++;
+      });
+      const lines = [];
+      lines.push(['【各題錯題人數總統計】', `總作答人數：${list.length}人`].join(','));
+      lines.push(['題號與部位', '系統歸屬', '錯題人數', '錯誤率(%)'].join(','));
+      NS_ITEMS.forEach((it, i) => {
+        lines.push([it.short, it.group, wrongCounts[i], `${((wrongCounts[i] / list.length) * 100).toFixed(1)}%`].join(','));
+      });
+      lines.push('');
+      lines.push(['【學生逐題對錯明細】'].join(','));
+      lines.push(['座號','姓名','①大腦','②小腦','③腦幹','④脊髓','⑤腦神經','⑥脊神經','⑦中樞神經','⑧周圍神經','錯題數','總分','錯題摘要'].join(','));
+      list.forEach(r => {
+        const res = Array.isArray(r.results) ? r.results : new Array(8).fill(false);
+        const row = [
+          r.seat || '', r.name || '',
+          ...res.slice(0, 8).map(ok => ok ? '正確' : '錯誤'),
+          r.wrongCount, r.score, r.wrongSummary || ''
+        ];
+        lines.push(row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      });
+      const csv = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `中樞與周圍神經填圖錯題人數統計_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    document.getElementById('nsClearLocalBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY_NS_LOCAL);
+      nervousCloudRecords = [];
+      updateNervousLiveStrip();
+      renderDashboard();
+    });
+
     initCloudSettings();
     updatePathwayLiveStrip();
+    updateNervousLiveStrip();
     const initModeParam = new URLSearchParams(window.location.search).get('mode');
-    if (['ruler', 'visual', 'audio', 'shooting', 'pathway'].includes(initModeParam)) {
+    if (['ruler', 'visual', 'audio', 'shooting', 'pathway', 'nervous'].includes(initModeParam)) {
       setMode(initModeParam);
     } else {
       resetAll();
