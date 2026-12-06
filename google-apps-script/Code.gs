@@ -1,9 +1,9 @@
 /**
  * ============================================================
- * 國中自然第一冊 4-1 反應時間測定 — 全班數據 × 線上議課建議 整合 Apps Script
+ * 國中自然第一冊 4-1 反應時間測定 × 神經路徑排序測驗 × 線上議課建議 整合 Apps Script
  * 搭配網站：
  *  1. 公開授課入口網與線上議課建議表：https://otterlin.github.io/reaction-lesson-hub/
- *  2. 四合一反應時間綜合實驗室：https://otterlin.github.io/reaction-lab/
+ *  2. 五合一反應時間綜合實驗室（含神經路徑排序遊戲）：https://otterlin.github.io/reaction-lab/
  * ============================================================
  * 【3 步驟快速部署】
  * 1. 新增一份空白 Google 試算表 →「擴充功能」→「Apps Script」。
@@ -11,17 +11,24 @@
  * 3. 點右上角「部署」→「新增部署作業」→「網頁應用程式」：
  *    - 執行身分：我
  *    - 誰可以存取：所有人
- * 4. 複製產生的 /exec 網址，即可同時串接「學生四合一反應數據」與「教師線上議課建議表」！
+ * 4. 複製產生的 /exec 網址，即可同時串接：
+ *    「學生四合一反應數據」、「神經傳導路徑排序測驗正確率」與「教師線上議課建議表」！
  */
 
 const DATA_SHEET_NAME = '反應時間數據';
 const DASHBOARD_SHEET_NAME = '全班統計與圖表';
+const PATHWAY_SHEET_NAME = '神經路徑測驗';
 const FEEDBACK_SHEET_NAME = '議課建議紀錄';
 
 const HEADERS = [
   '上傳時間', '班級座號', '學生姓名', '測定模式',
   '第1次(ms)', '第2次(ms)', '第3次(ms)', '第4次(ms)', '第5次(ms)',
   '五次平均(ms)', '標準差SD(ms)', '第5-第1變化(ms)', '補充數值(環數/平均cm)'
+];
+
+const PATHWAY_HEADERS = [
+  '送出時間', '班級座號', '學生姓名', '總分(100)', '首次答對題數(4)', '正確率(%)',
+  'Q1_視覺接尺', 'Q2_聽覺聲音', 'Q3_神槍手小腦', 'Q4_縮手反射', '耗時(秒)', '錯誤迷思與診斷紀錄'
 ];
 
 const FEEDBACK_HEADERS = [
@@ -33,7 +40,7 @@ const FEEDBACK_HEADERS = [
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('📊 反應時間實驗室')
-    .addItem('1. 初始化資料表、統計圖表與議課紀錄表', 'setupClassDashboard')
+    .addItem('1. 初始化全部資料表（反應數據＋神經路徑測驗＋議課紀錄）', 'setupClassDashboard')
     .addItem('2. 清空學生反應測試數據（保留標題）', 'clearAllRecords')
     .addToUi();
 }
@@ -50,6 +57,19 @@ function getOrCreateDataSheet() {
   } else if (sheet.getLastColumn() < HEADERS.length) {
     sheet.getRange(1, 13).setValue(HEADERS[12])
       .setBackground('#0F172A').setFontColor('#FFFFFF').setFontWeight('bold').setHorizontalAlignment('center');
+  }
+  return sheet;
+}
+
+function getOrCreatePathwaySheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(PATHWAY_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(PATHWAY_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(PATHWAY_HEADERS);
+    sheet.getRange(1, 1, 1, PATHWAY_HEADERS.length)
+      .setBackground('#831843').setFontColor('#FFFFFF').setFontWeight('bold').setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
   }
   return sheet;
 }
@@ -95,7 +115,39 @@ function doPost(e) {
       });
     }
 
-    // 分流二：學生四合一反應時間數據上傳
+    // 分流二：學生神經傳導路徑排序遊戲測驗結果提交
+    if (data.type === 'pathway') {
+      const name = String(data.name || '').trim();
+      if (!name) return jsonResponse({ ok: false, error: '請填寫學生姓名' });
+      const seat = String(data.seat || '').trim();
+      const results = Array.isArray(data.results) ? data.results.map(v => Boolean(v)) : [false, false, false, false];
+      while (results.length < 4) results.push(false);
+      const correctCount = results.slice(0, 4).filter(Boolean).length;
+      const accuracy = Math.round((correctCount / 4) * 100);
+      const score = data.score !== undefined ? Number(data.score) : accuracy;
+      const durationSec = Number(data.durationSec || 0);
+      const misconception = String(data.misconception || '無錯誤').trim();
+
+      const pwSheet = getOrCreatePathwaySheet();
+      pwSheet.appendRow([
+        timestamp, seat, name, score, correctCount, accuracy,
+        results[0] ? '✅正確' : '❌錯誤',
+        results[1] ? '✅正確' : '❌錯誤',
+        results[2] ? '✅正確' : '❌錯誤',
+        results[3] ? '✅正確' : '❌錯誤',
+        durationSec, misconception
+      ]);
+      return jsonResponse({
+        ok: true,
+        message: '神經路徑排序測驗結果已成功寫入 Google 試算表！',
+        record: {
+          timestamp, seat, name, score, correctCount, accuracy,
+          results: results.slice(0, 4), durationSec, misconception
+        }
+      });
+    }
+
+    // 分流三：學生四合一反應時間數據上傳
     const name = String(data.name || '').trim();
     if (!name) return jsonResponse({ ok: false, error: '請填寫學生姓名' });
 
@@ -179,7 +231,56 @@ function doGet(e) {
       });
     }
 
-    // 分流二：讀取全班四模式反應時間數據
+    // 分流二：讀取全班神經傳導路徑排序測驗結果
+    if (reqType === 'pathway') {
+      const pwSheet = getOrCreatePathwaySheet();
+      const lastRow = pwSheet.getLastRow();
+      const records = [];
+      const qCorrect = [0, 0, 0, 0];
+      let accSum = 0, fullCount = 0;
+      if (lastRow >= 2) {
+        const vals = pwSheet.getRange(2, 1, lastRow - 1, PATHWAY_HEADERS.length).getValues();
+        for (let i = 0; i < vals.length; i++) {
+          const r = vals[i];
+          const name = String(r[2] || '').trim();
+          if (!name) continue;
+          const resArr = [
+            String(r[6]).indexOf('✅') >= 0 || String(r[6]).indexOf('正確') >= 0,
+            String(r[7]).indexOf('✅') >= 0 || String(r[7]).indexOf('正確') >= 0,
+            String(r[8]).indexOf('✅') >= 0 || String(r[8]).indexOf('正確') >= 0,
+            String(r[9]).indexOf('✅') >= 0 || String(r[9]).indexOf('正確') >= 0
+          ];
+          resArr.forEach((ok, idx) => { if (ok) qCorrect[idx]++; });
+          const correctCount = resArr.filter(Boolean).length;
+          const accuracy = Math.round((correctCount / 4) * 100);
+          accSum += accuracy;
+          if (correctCount === 4) fullCount++;
+          records.push({
+            timestamp: String(r[0]),
+            seat: String(r[1] || ''),
+            name: name,
+            score: Number(r[3]) || accuracy,
+            correctCount: correctCount,
+            accuracy: accuracy,
+            results: resArr,
+            durationSec: Number(r[10]) || 0,
+            misconception: String(r[11] || '無錯誤')
+          });
+        }
+      }
+      const cnt = records.length;
+      return jsonResponse({
+        ok: true,
+        updatedAt: Utilities.formatDate(new Date(), tz, 'HH:mm:ss'),
+        count: cnt,
+        avgAccuracy: cnt > 0 ? Number((accSum / cnt).toFixed(1)) : 0,
+        fullCount: fullCount,
+        qRates: cnt > 0 ? qCorrect.map(c => Number(((c / cnt) * 100).toFixed(1))) : [0, 0, 0, 0],
+        records: records.slice().reverse()
+      });
+    }
+
+    // 分流三：讀取全班四模式反應時間數據
     const modeFilter = (e && e.parameter && e.parameter.mode) ? String(e.parameter.mode) : 'all';
     const sheet = getOrCreateDataSheet();
     const lastRow = sheet.getLastRow();
@@ -265,6 +366,7 @@ function jsonResponse(obj) {
 function setupClassDashboard() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   getOrCreateDataSheet();
+  getOrCreatePathwaySheet();
   getOrCreateFeedbackSheet();
 
   let dash = ss.getSheetByName(DASHBOARD_SHEET_NAME);
@@ -314,7 +416,7 @@ function setupClassDashboard() {
   dash.insertChart(trendChart);
 
   dash.autoResizeColumns(1, 7);
-  SpreadsheetApp.getUi().alert('✅ 已完成初始化：「反應時間數據」、「全班統計與圖表」及「議課建議紀錄」！');
+  SpreadsheetApp.getUi().alert('✅ 已完成初始化：「反應時間數據」、「全班統計與圖表」、「神經路徑測驗」及「議課建議紀錄」！');
 }
 
 function clearAllRecords() {
