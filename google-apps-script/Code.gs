@@ -116,6 +116,47 @@ function doPost(e) {
     const tz = Session.getScriptTimeZone() || 'Asia/Taipei';
     const timestamp = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
 
+    // 分流零：教師管理後台遠端指令（初始化全部工作表／清空測試資料）
+    if (data.type === 'admin_action') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const action = String(data.action || '');
+      if (action === 'init_sheets') {
+        getOrCreateDataSheet();
+        getOrCreatePathwaySheet();
+        getOrCreateNervousSheet();
+        getOrCreateFeedbackSheet();
+        return jsonResponse({
+          ok: true,
+          sheetName: ss.getName(),
+          sheetUrl: ss.getUrl(),
+          message: '✅ 已在 Google 試算表完成初始化全部 4 張工作表（反應時間數據、神經路徑測驗、中樞周圍填圖測驗、議課建議紀錄）！'
+        });
+      }
+      if (action === 'clear_sheet') {
+        if (String(data.confirm || '') !== 'CLEAR') {
+          return jsonResponse({ ok: false, error: '缺少清空確認碼 CLEAR' });
+        }
+        const target = String(data.target || '');
+        const sheetGetterMap = {
+          reaction: { fn: getOrCreateDataSheet, label: DATA_SHEET_NAME },
+          pathway: { fn: getOrCreatePathwaySheet, label: PATHWAY_SHEET_NAME },
+          nervous: { fn: getOrCreateNervousSheet, label: NERVOUS_SHEET_NAME },
+          feedback: { fn: getOrCreateFeedbackSheet, label: FEEDBACK_SHEET_NAME }
+        };
+        const entry = sheetGetterMap[target];
+        if (!entry) return jsonResponse({ ok: false, error: '未知的工作表目標：' + target });
+        const sh = entry.fn();
+        const lr = sh.getLastRow();
+        if (lr >= 2) sh.deleteRows(2, lr - 1);
+        return jsonResponse({
+          ok: true,
+          cleared: entry.label,
+          message: `🧹 已清空「${entry.label}」全部測試資料（保留標題列）！`
+        });
+      }
+      return jsonResponse({ ok: false, error: '未知的管理動作：' + action });
+    }
+
     // 分流一：教師線上議課建議表提交
     if (data.type === 'feedback') {
       const teacherName = String(data.teacherName || '').trim();
@@ -244,6 +285,135 @@ function doGet(e) {
   try {
     const tz = Session.getScriptTimeZone() || 'Asia/Taipei';
     const reqType = (e && e.parameter && e.parameter.type) ? String(e.parameter.type) : 'reaction';
+
+    // 分流零：教師管理後台一次讀取全部 4 張 Google 工作表總覽與試算表連結
+    if (reqType === 'admin_summary') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const updatedAt = Utilities.formatDate(new Date(), tz, 'HH:mm:ss');
+
+      // 1. 反應時間數據
+      const rSheet = getOrCreateDataSheet();
+      const rRecords = [];
+      if (rSheet.getLastRow() >= 2) {
+        const colCnt = Math.max(rSheet.getLastColumn(), HEADERS.length);
+        const rVals = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, colCnt).getValues();
+        for (let i = 0; i < rVals.length; i++) {
+          const row = rVals[i];
+          const name = String(row[2] || '').trim();
+          if (!name) continue;
+          const modeLabel = String(row[3] || '視覺變色');
+          let modeCode = 'visual';
+          if (modeLabel.indexOf('接尺') >= 0) modeCode = 'ruler';
+          else if (modeLabel.indexOf('聽覺') >= 0) modeCode = 'audio';
+          else if (modeLabel.indexOf('射擊') >= 0) modeCode = 'shooting';
+          const times = [Number(row[4]), Number(row[5]), Number(row[6]), Number(row[7]), Number(row[8])];
+          const avg = Number(row[9]);
+          if (times.some(isNaN) || isNaN(avg)) continue;
+          rRecords.push({
+            timestamp: String(row[0]), seat: String(row[1] || ''), name, mode: modeCode, modeLabel,
+            times, avg, diff51: Number(row[11]) || (times[4] - times[0]), extra: String(row[12] || '-')
+          });
+        }
+      }
+
+      // 2. 神經路徑測驗
+      const pSheet = getOrCreatePathwaySheet();
+      const pRecords = [];
+      const pQCorrect = [0, 0, 0, 0];
+      let pAccSum = 0;
+      if (pSheet.getLastRow() >= 2) {
+        const pVals = pSheet.getRange(2, 1, pSheet.getLastRow() - 1, PATHWAY_HEADERS.length).getValues();
+        for (let i = 0; i < pVals.length; i++) {
+          const r = pVals[i];
+          const name = String(r[2] || '').trim();
+          if (!name) continue;
+          const resArr = [6,7,8,9].map(c => String(r[c]).indexOf('✅') >= 0 || String(r[c]).indexOf('正確') >= 0);
+          resArr.forEach((ok, idx) => { if (ok) pQCorrect[idx]++; });
+          const cc = resArr.filter(Boolean).length;
+          const acc = Math.round((cc / 4) * 100);
+          pAccSum += acc;
+          pRecords.push({
+            timestamp: String(r[0]), seat: String(r[1] || ''), name, correctCount: cc, accuracy: acc,
+            results: resArr, durationSec: Number(r[10]) || 0, misconception: String(r[11] || '')
+          });
+        }
+      }
+
+      // 3. 中樞周圍填圖測驗
+      const nSheet = getOrCreateNervousSheet();
+      const nRecords = [];
+      const nWrong = [0, 0, 0, 0, 0, 0, 0, 0];
+      let nScoreSum = 0;
+      if (nSheet.getLastRow() >= 2) {
+        const nVals = nSheet.getRange(2, 1, nSheet.getLastRow() - 1, NERVOUS_HEADERS.length).getValues();
+        for (let i = 0; i < nVals.length; i++) {
+          const r = nVals[i];
+          const name = String(r[2] || '').trim();
+          if (!name) continue;
+          const resArr = [];
+          for (let k = 0; k < 8; k++) {
+            const ok = String(r[6 + k]).indexOf('✅') >= 0 || String(r[6 + k]).indexOf('正確') >= 0;
+            resArr.push(ok);
+            if (!ok) nWrong[k]++;
+          }
+          const cc = resArr.filter(Boolean).length;
+          const sc = Number(((cc / 8) * 100).toFixed(1));
+          nScoreSum += sc;
+          nRecords.push({
+            timestamp: String(r[0]), seat: String(r[1] || ''), name, score: sc,
+            correctCount: cc, wrongCount: 8 - cc, results: resArr,
+            durationSec: Number(r[14]) || 0, wrongSummary: String(r[15] || '')
+          });
+        }
+      }
+
+      // 4. 議課建議紀錄
+      const fSheet = getOrCreateFeedbackSheet();
+      const fRecords = [];
+      const fSums = [0, 0, 0, 0];
+      if (fSheet.getLastRow() >= 2) {
+        const fVals = fSheet.getRange(2, 1, fSheet.getLastRow() - 1, FEEDBACK_HEADERS.length).getValues();
+        for (let i = 0; i < fVals.length; i++) {
+          const r = fVals[i];
+          const teacherName = String(r[1] || '').trim();
+          if (!teacherName) continue;
+          const sc = [Number(r[3])||5, Number(r[4])||5, Number(r[5])||5, Number(r[6])||5];
+          for (let k = 0; k < 4; k++) fSums[k] += sc[k];
+          fRecords.push({
+            timestamp: String(r[0]), teacherName, school: String(r[2] || ''),
+            scores: sc, highlight: String(r[7] || ''), difficulty: String(r[8] || ''), suggestion: String(r[9] || '')
+          });
+        }
+      }
+
+      return jsonResponse({
+        ok: true,
+        sheetName: ss.getName(),
+        sheetUrl: ss.getUrl(),
+        updatedAt,
+        counts: {
+          reaction: rRecords.length,
+          pathway: pRecords.length,
+          nervous: nRecords.length,
+          feedback: fRecords.length
+        },
+        reaction: { records: rRecords.slice().reverse() },
+        pathway: {
+          avgAccuracy: pRecords.length ? Number((pAccSum / pRecords.length).toFixed(1)) : 0,
+          qRates: pRecords.length ? pQCorrect.map(c => Number(((c / pRecords.length) * 100).toFixed(1))) : [0,0,0,0],
+          records: pRecords.slice().reverse()
+        },
+        nervous: {
+          avgScore: nRecords.length ? Number((nScoreSum / nRecords.length).toFixed(1)) : 0,
+          wrongCounts: nWrong,
+          records: nRecords.slice().reverse()
+        },
+        feedback: {
+          dimMeans: fRecords.length ? fSums.map(s => Number((s / fRecords.length).toFixed(2))) : [0,0,0,0],
+          feedbacks: fRecords.slice().reverse()
+        }
+      });
+    }
 
     // 分流一：讀取全部線上議課建議回饋牆
     if (reqType === 'feedback') {
